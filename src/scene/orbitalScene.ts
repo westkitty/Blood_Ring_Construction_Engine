@@ -1,0 +1,818 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { PLANET_RADIUS, RING_RADIUS, SEGMENT_COUNT } from '../sim/types';
+import { OrbitalConstructionEngine } from '../sim/engine';
+import { CameraMode, computeCameraTargetPose } from './cameraState';
+import {
+  createMoonTextures,
+  createNebulaBackdropTexture,
+  createPlanetTextures,
+  createRingTextures,
+  createStarGlowTexture,
+} from './textures';
+import { BloodRingBuilder } from './ringBuilder';
+import { ExtrusionSystem } from './extrusionSystem';
+
+export interface SceneSelectionCallbacks {
+  onSelectSegment: (segmentIndex: number) => void;
+  onSelectPacket: (packetId: number) => void;
+}
+
+const SUN_DIR = new THREE.Vector3(48, 9, -18).normalize();
+
+export class OrbitalScene {
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly composer: EffectComposer;
+  private readonly bloomPass: UnrealBloomPass;
+  private readonly scene: THREE.Scene;
+  private readonly camera: THREE.PerspectiveCamera;
+  private readonly controls: OrbitControls;
+
+  private readonly planetGroup = new THREE.Group();
+  private readonly planetMesh: THREE.Mesh;
+  private readonly cloudShadowMesh: THREE.Mesh;
+  private readonly stormMesh: THREE.Mesh;
+  private readonly cirrusMesh: THREE.Mesh;
+  private readonly lightningMat: THREE.ShaderMaterial;
+  private readonly cityLightsMat: THREE.ShaderMaterial;
+  private readonly moonMesh: THREE.Mesh;
+  private readonly ringBuilder: BloodRingBuilder;
+  private readonly extrusionSystem: ExtrusionSystem;
+
+  private readonly ringShadowData = new Uint8Array(SEGMENT_COUNT * 4);
+  private readonly ringShadowMaskTex: THREE.DataTexture;
+  private readonly ringShadowUniforms: {
+    uSunDir: { value: THREE.Vector3 };
+    uRingMaskTex: { value: THREE.DataTexture };
+    uRingRotation: { value: number };
+    uRingRadius: { value: number };
+    uRingHalfWidth: { value: number };
+  };
+
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly pointer = new THREE.Vector2();
+  private pointerDownPos = { x: 0, y: 0 };
+
+  private cameraMode: CameraMode = 'overview';
+  private selectedSegmentIndex = 6;
+  private followedPacketId: number | null = null;
+  private userOverrodeOrbit = false;
+  private transitionAlpha = 1;
+
+  private readonly desiredPos = new THREE.Vector3(8, 15, 46);
+  private readonly desiredLookAt = new THREE.Vector3(0, 0, 0);
+  private readonly envRenderTarget: THREE.WebGLRenderTarget;
+
+  private readonly callbacks: SceneSelectionCallbacks;
+
+  constructor(container: HTMLElement, callbacks: SceneSelectionCallbacks) {
+    this.callbacks = callbacks;
+
+    const w = container.clientWidth || window.innerWidth;
+    const h = container.clientHeight || window.innerHeight;
+
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(w, h);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(this.renderer.domElement);
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x020308);
+    this.envRenderTarget = this.createSpaceEnvironmentMap();
+    this.scene.environment = this.envRenderTarget.texture;
+
+    const aspect = w / h;
+    this.camera = new THREE.PerspectiveCamera(44, aspect, 0.2, 600);
+    this.camera.position.set(8, 15, 46);
+
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.06;
+    this.controls.minDistance = 2.4;
+    this.controls.maxDistance = 110;
+    this.controls.addEventListener('start', () => {
+      if (this.cameraMode === 'overview' || this.cameraMode === 'equatorial') {
+        this.userOverrodeOrbit = true;
+      }
+    });
+
+    // Post-processing: Restrained HDR Bloom (only glints, star, city lights, lightning) + OutputPass
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.24, 0.45, 0.96);
+    this.composer.addPass(this.bloomPass);
+    this.composer.addPass(new OutputPass());
+
+    // Lighting: Crisp raking solar key light + true deep-space nighttime darkness
+    const starLight = new THREE.DirectionalLight(0xfff6ea, 3.0);
+    starLight.position.copy(SUN_DIR).multiplyScalar(52);
+    starLight.castShadow = true;
+    starLight.shadow.mapSize.set(2048, 2048);
+    starLight.shadow.camera.near = 10;
+    starLight.shadow.camera.far = 100;
+    const d = 24;
+    starLight.shadow.camera.left = -d;
+    starLight.shadow.camera.right = d;
+    starLight.shadow.camera.top = d;
+    starLight.shadow.camera.bottom = -d;
+    starLight.shadow.bias = -0.0005;
+    starLight.shadow.normalBias = 0.04;
+    this.scene.add(starLight);
+
+    const hemiLight = new THREE.HemisphereLight(0x88b4e8, 0x100c14, 0.03);
+    this.scene.add(hemiLight);
+
+    const rimLight = new THREE.DirectionalLight(0x4c6b9c, 0.04);
+    rimLight.position.copy(SUN_DIR).multiplyScalar(-45);
+    this.scene.add(rimLight);
+
+    const ambient = new THREE.AmbientLight(0x0c1018, 0.015);
+    this.scene.add(ambient);
+
+    // Subtle Milky Way sky dome, circular starfield, & Distant Host Star
+    const skyGeo = new THREE.SphereGeometry(420, 32, 24);
+    const skyMat = new THREE.MeshBasicMaterial({
+      map: createNebulaBackdropTexture(),
+      side: THREE.BackSide,
+      depthWrite: false,
+    });
+    this.scene.add(new THREE.Mesh(skyGeo, skyMat));
+    this.scene.add(this.createStarfield());
+    this.addDistantHostStar();
+
+    // Live analytical Blood Ring filtered-light shadow mask
+    this.ringShadowMaskTex = new THREE.DataTexture(
+      this.ringShadowData,
+      SEGMENT_COUNT,
+      1,
+      THREE.RGBAFormat,
+    );
+    this.ringShadowMaskTex.magFilter = THREE.LinearFilter;
+    this.ringShadowMaskTex.minFilter = THREE.LinearFilter;
+    this.ringShadowMaskTex.wrapS = THREE.RepeatWrapping;
+    this.ringShadowMaskTex.needsUpdate = true;
+
+    this.ringShadowUniforms = {
+      uSunDir: { value: SUN_DIR.clone() },
+      uRingMaskTex: { value: this.ringShadowMaskTex },
+      uRingRotation: { value: 0 },
+      uRingRadius: { value: RING_RADIUS },
+      uRingHalfWidth: { value: 0.9 },
+    };
+
+    const applyRingShadowHook = (mat: THREE.MeshStandardMaterial, cacheKey: string) => {
+      mat.customProgramCacheKey = () => cacheKey;
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uSunDir = this.ringShadowUniforms.uSunDir;
+        shader.uniforms.uRingMaskTex = this.ringShadowUniforms.uRingMaskTex;
+        shader.uniforms.uRingRotation = this.ringShadowUniforms.uRingRotation;
+        shader.uniforms.uRingRadius = this.ringShadowUniforms.uRingRadius;
+        shader.uniforms.uRingHalfWidth = this.ringShadowUniforms.uRingHalfWidth;
+
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+             varying vec3 vRingShadowWorldPos;`,
+          )
+          .replace(
+            '#include <project_vertex>',
+            `#include <project_vertex>
+             vRingShadowWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
+          );
+
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+             uniform vec3 uSunDir;
+             uniform sampler2D uRingMaskTex;
+             uniform float uRingRotation;
+             uniform float uRingRadius;
+             uniform float uRingHalfWidth;
+             varying vec3 vRingShadowWorldPos;`,
+          )
+          .replace(
+            '#include <opaque_fragment>',
+            `#include <opaque_fragment>
+             vec3 rsSun = normalize(uSunDir);
+             vec2 rsP = vRingShadowWorldPos.xz;
+             vec2 rsD = rsSun.xz;
+             float rsA = dot(rsD, rsD);
+             float rsB = 2.0 * dot(rsP, rsD);
+             float rsC = dot(rsP, rsP) - uRingRadius * uRingRadius;
+             float rsDisc = rsB * rsB - 4.0 * rsA * rsC;
+             if (rsA > 0.0001 && rsDisc > 0.0) {
+               float rsSq = sqrt(rsDisc);
+               float t1 = (-rsB - rsSq) / (2.0 * rsA);
+               float t2 = (-rsB + rsSq) / (2.0 * rsA);
+               float shadowAccum = 0.0;
+               for (int k = 0; k < 2; k++) {
+                 float t = (k == 0) ? t1 : t2;
+                 if (t > 0.0) {
+                   vec3 hitPt = vRingShadowWorldPos + rsSun * t;
+                   float wallMask = 1.0 - smoothstep(0.75, 1.08, abs(hitPt.y));
+                   if (wallMask > 0.01) {
+                     float localAng = atan(hitPt.z, hitPt.x) + uRingRotation;
+                     float segU = fract(localAng / 6.28318530718);
+                     float segCover = texture2D(uRingMaskTex, vec2(segU, 0.5)).r;
+                     shadowAccum = max(shadowAccum, wallMask * segCover);
+                   }
+                 }
+               }
+               if (shadowAccum > 0.005) {
+                 gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.32, 0.06, 0.09), clamp(shadowAccum, 0.0, 1.0));
+               }
+             }`,
+          );
+      };
+    };
+
+    // Fallenstar Prime (Living vibrant world with Sobel normal relief + ocean glint + ring shadow)
+    const planetTextures = createPlanetTextures();
+    const planetGeo = new THREE.SphereGeometry(PLANET_RADIUS, 64, 48);
+    const planetMat = new THREE.MeshStandardMaterial({
+      map: planetTextures.albedoMap,
+      roughnessMap: planetTextures.roughnessMap,
+      bumpMap: planetTextures.bumpMap,
+      bumpScale: 0.08,
+      normalMap: planetTextures.normalMap,
+      normalScale: new THREE.Vector2(0.9, 0.9),
+      roughness: 0.78,
+      metalness: 0.06,
+      envMapIntensity: 0.08,
+    });
+    applyRingShadowHook(planetMat, 'planet-ring-shadow-v2');
+    this.planetMesh = new THREE.Mesh(planetGeo, planetMat);
+    this.planetMesh.castShadow = true;
+    this.planetMesh.receiveShadow = true;
+    this.planetGroup.add(this.planetMesh);
+
+    // Night-side extinguishing city lights shell
+    const cityGeo = new THREE.SphereGeometry(PLANET_RADIUS + 0.025, 64, 48);
+    this.cityLightsMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uCityMap: { value: planetTextures.cityLightsMap },
+        uSunDir: { value: SUN_DIR.clone() },
+        uSurvivalRatio: { value: 1.0 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        void main() {
+          vUv = uv;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uCityMap;
+        uniform vec3 uSunDir;
+        uniform float uSurvivalRatio;
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        void main() {
+          vec4 city = texture2D(uCityMap, vUv);
+          if (city.a < 0.01) discard;
+          float ndotl = dot(normalize(vWorldNormal), normalize(uSunDir));
+          float nightMask = smoothstep(0.08, -0.24, ndotl);
+          float extinguishEdge = 1.0 - uSurvivalRatio;
+          float alive = smoothstep(extinguishEdge - 0.08, extinguishEdge + 0.08, city.a) * smoothstep(0.0, 0.08, uSurvivalRatio);
+          vec3 col = city.rgb * nightMask * alive * 2.1;
+          if (length(col) < 0.005) discard;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.planetGroup.add(new THREE.Mesh(cityGeo, this.cityLightsMat));
+
+    // Cloud drop-shadow layer underneath the storm deck
+    const cloudShadowGeo = new THREE.SphereGeometry(PLANET_RADIUS + 0.035, 48, 36);
+    const cloudShadowMat = new THREE.MeshBasicMaterial({
+      color: 0x03050a,
+      alphaMap: planetTextures.stormMap,
+      transparent: true,
+      opacity: 0.52,
+      depthWrite: false,
+    });
+    this.cloudShadowMesh = new THREE.Mesh(cloudShadowGeo, cloudShadowMat);
+    this.cloudShadowMesh.rotation.y = -0.022;
+    this.planetGroup.add(this.cloudShadowMesh);
+
+    // Main storm & cyclone cloud deck with Sobel cloud normal relief & ring shadow
+    const stormGeo = new THREE.SphereGeometry(PLANET_RADIUS + 0.14, 48, 36);
+    const stormMat = new THREE.MeshStandardMaterial({
+      map: planetTextures.stormMap,
+      normalMap: planetTextures.cloudNormalMap,
+      normalScale: new THREE.Vector2(1.2, 1.2),
+      transparent: true,
+      opacity: 0.92,
+      roughness: 0.88,
+      envMapIntensity: 0.0,
+      depthWrite: false,
+    });
+    applyRingShadowHook(stormMat, 'storm-ring-shadow-v2');
+    this.stormMesh = new THREE.Mesh(stormGeo, stormMat);
+    this.planetGroup.add(this.stormMesh);
+
+    // Night & terminator storm lightning layer
+    const lightningGeo = new THREE.SphereGeometry(PLANET_RADIUS + 0.16, 48, 36);
+    this.lightningMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uStormMap: { value: planetTextures.stormMap },
+        uSunDir: { value: SUN_DIR.clone() },
+        uTime: { value: 0 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        void main() {
+          vUv = uv;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uStormMap;
+        uniform vec3 uSunDir;
+        uniform float uTime;
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        void main() {
+          float cloud = texture2D(uStormMap, vUv).a;
+          if (cloud < 0.62) discard;
+          float ndotl = dot(normalize(vWorldNormal), normalize(uSunDir));
+          float nightSide = smoothstep(0.12, -0.25, ndotl);
+          if (nightSide < 0.05) discard;
+          vec2 cell = floor(vUv * vec2(36.0, 18.0));
+          float bucket = floor(uTime * 4.5);
+          float rnd = hash21(cell + bucket * 7.13);
+          float flash = step(0.986, rnd) * pow(1.0 - fract(uTime * 4.5), 2.5);
+          float radial = 1.0 - smoothstep(0.0, 0.55, length(fract(vUv * vec2(36.0, 18.0)) - 0.5));
+          vec3 col = vec3(0.75, 0.88, 1.0) * flash * radial * nightSide * cloud * 2.4;
+          if (length(col) < 0.01) discard;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.planetGroup.add(new THREE.Mesh(lightningGeo, this.lightningMat));
+
+    // High-altitude wispy cirrus layer for 3D parallax
+    const cirrusGeo = new THREE.SphereGeometry(PLANET_RADIUS + 0.25, 48, 36);
+    const cirrusMat = new THREE.MeshStandardMaterial({
+      map: planetTextures.cirrusMap,
+      transparent: true,
+      opacity: 0.65,
+      roughness: 0.9,
+      envMapIntensity: 0.0,
+      depthWrite: false,
+    });
+    this.cirrusMesh = new THREE.Mesh(cirrusGeo, cirrusMat);
+    this.planetGroup.add(this.cirrusMesh);
+
+    // FrontSide Rayleigh + Terminator scattering shell
+    const frontAtmoGeo = new THREE.SphereGeometry(PLANET_RADIUS + 0.26, 48, 36);
+    const frontAtmoMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uSunDir: { value: SUN_DIR.clone() },
+      },
+      vertexShader: `
+        varying vec3 vWorldNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vec4 worldPos = modelMatrix * vec4(position, 1.0);
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          vViewDir = normalize(cameraPosition - worldPos.xyz);
+          gl_Position = projectionMatrix * viewMatrix * worldPos;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uSunDir;
+        varying vec3 vWorldNormal;
+        varying vec3 vViewDir;
+        void main() {
+          float ndotv = max(0.0, dot(normalize(vWorldNormal), normalize(vViewDir)));
+          float ndotl = dot(normalize(vWorldNormal), normalize(uSunDir));
+          float limb = pow(1.0 - ndotv, 3.2);
+          float daySide = smoothstep(-0.2, 0.5, ndotl);
+          float terminator = exp(-pow((ndotl + 0.02) * 5.2, 2.0));
+          vec3 rayleigh = vec3(0.32, 0.64, 1.0) * limb * daySide * 0.72;
+          vec3 sunset = vec3(0.95, 0.44, 0.24) * terminator * (0.16 + 0.48 * limb);
+          vec3 col = rayleigh + sunset;
+          float alpha = clamp(length(col), 0.0, 0.85);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.planetGroup.add(new THREE.Mesh(frontAtmoGeo, frontAtmoMat));
+
+    // Outer BackSide atmospheric limb halo (strictly on sunlit limb, no cartoon blue night outline)
+    const atmoGeo = new THREE.SphereGeometry(PLANET_RADIUS + 0.34, 48, 36);
+    const atmoMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uSunDir: { value: SUN_DIR.clone() },
+      },
+      vertexShader: `
+        varying vec3 vWorldNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vec4 worldPos = modelMatrix * vec4(position, 1.0);
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          vViewDir = normalize(cameraPosition - worldPos.xyz);
+          gl_Position = projectionMatrix * viewMatrix * worldPos;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uSunDir;
+        varying vec3 vWorldNormal;
+        varying vec3 vViewDir;
+        void main() {
+          float fresnel = pow(1.0 - max(0.0, dot(normalize(vWorldNormal), normalize(vViewDir))), 4.5);
+          float daySide = smoothstep(-0.12, 0.45, dot(normalize(vWorldNormal), normalize(uSunDir)));
+          vec3 skyCol = vec3(0.32, 0.62, 0.96);
+          float alpha = fresnel * daySide * 0.72;
+          gl_FragColor = vec4(skyCol * alpha, alpha);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      side: THREE.BackSide,
+      depthWrite: false,
+    });
+    this.planetGroup.add(new THREE.Mesh(atmoGeo, atmoMat));
+
+    this.scene.add(this.planetGroup);
+
+    // Distant Orbiting Moon
+    const moonTextures = createMoonTextures();
+    const moonGeo = new THREE.SphereGeometry(2.1, 36, 28);
+    const moonMat = new THREE.MeshStandardMaterial({
+      map: moonTextures.albedoMap,
+      bumpMap: moonTextures.bumpMap,
+      bumpScale: 0.06,
+      normalMap: moonTextures.normalMap,
+      normalScale: new THREE.Vector2(0.9, 0.9),
+      roughness: 0.88,
+      metalness: 0.04,
+      envMapIntensity: 0.0,
+    });
+    this.moonMesh = new THREE.Mesh(moonGeo, moonMat);
+    this.moonMesh.castShadow = true;
+    this.moonMesh.receiveShadow = true;
+    this.scene.add(this.moonMesh);
+
+    // Ring Builder & Extrusion System
+    const ringTextures = createRingTextures();
+    this.ringBuilder = new BloodRingBuilder(ringTextures, SUN_DIR);
+    this.scene.add(this.ringBuilder.group);
+
+    this.extrusionSystem = new ExtrusionSystem();
+    this.scene.add(this.extrusionSystem.planetAnchorGroup);
+    this.scene.add(this.extrusionSystem.worldGroup);
+
+    this.renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
+    this.renderer.domElement.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('resize', this.onResize);
+  }
+
+  private createSpaceEnvironmentMap(): THREE.WebGLRenderTarget {
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(0x05070e);
+
+    const sunDisc = new THREE.Mesh(
+      new THREE.SphereGeometry(4.5, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfff6e4 }),
+    );
+    sunDisc.position.copy(SUN_DIR).multiplyScalar(30);
+    envScene.add(sunDisc);
+
+    const rimPanel = new THREE.Mesh(
+      new THREE.SphereGeometry(8, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0x1c3052 }),
+    );
+    rimPanel.position.copy(SUN_DIR).multiplyScalar(-30);
+    envScene.add(rimPanel);
+
+    const rt = pmrem.fromScene(envScene, 0.04);
+    pmrem.dispose();
+    return rt;
+  }
+
+  private addDistantHostStar(): void {
+    const starPos = SUN_DIR.clone().multiplyScalar(210);
+    const starCore = new THREE.Mesh(
+      new THREE.SphereGeometry(6.5, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfff8e8 }),
+    );
+    starCore.position.copy(starPos);
+    this.scene.add(starCore);
+
+    const glowTex = createStarGlowTexture();
+    const innerCorona = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0xfff0cc,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    innerCorona.position.copy(starPos);
+    innerCorona.scale.set(42, 42, 1);
+    this.scene.add(innerCorona);
+
+    const outerCorona = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0xffb86b,
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    outerCorona.position.copy(starPos);
+    outerCorona.scale.set(85, 85, 1);
+    this.scene.add(outerCorona);
+  }
+
+  private createStarfield(): THREE.Points {
+    const count = 3200;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+
+    let s = 424242;
+    const next = () => {
+      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+
+    for (let i = 0; i < count; i++) {
+      const u = next();
+      const v = next();
+      const theta = u * 2 * Math.PI;
+      const bandBias = i < count * 0.4 ? (v - 0.5) * 0.42 : Math.acos(2 * v - 1) - Math.PI / 2;
+      const phi = Math.PI / 2 + bandBias;
+      const rad = 160 + next() * 190;
+
+      positions[i * 3] = rad * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = rad * Math.cos(phi);
+      positions[i * 3 + 2] = rad * Math.sin(phi) * Math.sin(theta);
+
+      const mag = Math.pow(next(), 2.2);
+      const b = 0.38 + mag * 0.62;
+      sizes[i] = 1.6 + mag * 3.4;
+
+      const tint = next();
+      if (tint < 0.25) {
+        colors[i * 3] = b * 0.85;
+        colors[i * 3 + 1] = b * 0.92;
+        colors[i * 3 + 2] = b;
+      } else if (tint < 0.55) {
+        colors[i * 3] = b;
+        colors[i * 3 + 1] = b * 0.88;
+        colors[i * 3 + 2] = b * 0.72;
+      } else {
+        colors[i * 3] = b;
+        colors[i * 3 + 1] = b;
+        colors[i * 3 + 2] = b;
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: `
+        attribute float aSize;
+        attribute vec3 color;
+        varying vec3 vColor;
+        void main() {
+          vColor = color;
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = aSize * (280.0 / max(1.0, -mvPos.z));
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        void main() {
+          float d = length(gl_PointCoord - vec2(0.5)) * 2.0;
+          if (d > 1.0) discard;
+          float core = exp(-d * d * 4.5);
+          float halo = (1.0 - d) * 0.35;
+          float alpha = clamp(core + halo, 0.0, 1.0);
+          gl_FragColor = vec4(vColor * alpha, alpha);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    return new THREE.Points(geo, mat);
+  }
+
+  public setCameraMode(mode: CameraMode): void {
+    this.cameraMode = mode;
+    this.userOverrodeOrbit = false;
+    this.transitionAlpha = 0;
+  }
+
+  public setSelectedSegmentIndex(index: number): void {
+    this.selectedSegmentIndex = index;
+    if (this.cameraMode === 'inspect_arc' || this.cameraMode === 'sectional') {
+      this.transitionAlpha = 0;
+    }
+  }
+
+  public setFollowedPacketId(packetId: number | null): void {
+    this.followedPacketId = packetId;
+  }
+
+  public update(engine: OrbitalConstructionEngine, realDeltaSeconds: number): void {
+    // Independent dual rotation + multi-layer weather parallax
+    this.planetGroup.rotation.y = engine.planetRotationAngle;
+    this.stormMesh.rotation.y = engine.timeElapsed * 0.012;
+    this.cloudShadowMesh.rotation.y = engine.timeElapsed * 0.012 - 0.022;
+    this.cirrusMesh.rotation.y = engine.timeElapsed * 0.017;
+    this.lightningMat.uniforms.uTime.value = engine.timeElapsed;
+
+    // Update live analytical Blood Ring shadow mask
+    for (let i = 0; i < SEGMENT_COUNT; i++) {
+      const seg = engine.segments[i];
+      const solid = seg.shapedMass + seg.connectedMass + seg.stabilizedMass;
+      const density = solid > 0.4 ? Math.min(1, (solid / seg.targetMass) * seg.coverage) : 0;
+      const byteVal = Math.floor(density * 255);
+      this.ringShadowData[i * 4] = byteVal;
+      this.ringShadowData[i * 4 + 1] = byteVal;
+      this.ringShadowData[i * 4 + 2] = byteVal;
+      this.ringShadowData[i * 4 + 3] = 255;
+    }
+    this.ringShadowMaskTex.needsUpdate = true;
+    this.ringShadowUniforms.uRingRotation.value = engine.ringRotationAngle;
+
+    // Night-side city lights extinguish progressively as planetary matter is lifted
+    const acc = engine.getMaterialAccounting();
+    let totalTargetMass = 0;
+    for (const seg of engine.segments) {
+      totalTargetMass += seg.targetMass;
+    }
+    const extractedMass =
+      acc.atmosphericTransit +
+      acc.looseOrbitalMaterial +
+      acc.shapedArcMaterial +
+      acc.connectedBand +
+      acc.stabilizedBloodRing;
+    const extractedRatio = Math.max(0, Math.min(1, extractedMass / Math.max(1, totalTargetMass)));
+    this.cityLightsMat.uniforms.uSurvivalRatio.value = Math.max(0, Math.min(1, 1.0 - extractedRatio));
+
+    // Distant orbiting moon
+    const moonAngle = engine.timeElapsed * 0.018 + 0.9;
+    const moonDist = 44.0;
+    const inclination = (13 * Math.PI) / 180;
+    const mx = Math.cos(moonAngle) * moonDist;
+    const mz = Math.sin(moonAngle) * moonDist;
+    this.moonMesh.position.set(
+      mx,
+      Math.sin(moonAngle) * moonDist * Math.sin(inclination),
+      mz * Math.cos(inclination),
+    );
+    this.moonMesh.rotation.y = -moonAngle;
+
+    const highlightSeg = this.cameraMode === 'inspect_arc' || this.cameraMode === 'sectional';
+    this.ringBuilder.update(
+      engine.segments,
+      engine.ringRotationAngle,
+      this.selectedSegmentIndex,
+      this.cameraMode === 'sectional',
+      highlightSeg,
+    );
+
+    const isActivelyFeeding = !engine.feedstockCut && engine.preparedFeedstock > 0.1;
+    this.extrusionSystem.update(
+      engine.packets,
+      engine.planetRotationAngle,
+      engine.ringRotationAngle,
+      engine.timeElapsed,
+      isActivelyFeeding,
+      this.followedPacketId,
+    );
+
+    let followedPacket = engine.packets.find((p) => p.id === this.followedPacketId) ?? null;
+    if (this.cameraMode === 'follow_packet' && !followedPacket && engine.packets.length > 0) {
+      followedPacket = engine.packets[0];
+      this.followedPacketId = followedPacket.id;
+    }
+
+    if (!this.userOverrodeOrbit) {
+      const pose = computeCameraTargetPose({
+        mode: this.cameraMode,
+        planetRotationAngle: engine.planetRotationAngle,
+        ringRotationAngle: engine.ringRotationAngle,
+        selectedSegmentIndex: this.selectedSegmentIndex,
+        followedPacket,
+      });
+
+      this.desiredPos.set(pose.position.x, pose.position.y, pose.position.z);
+      this.desiredLookAt.set(pose.lookAt.x, pose.lookAt.y, pose.lookAt.z);
+
+      const isTracking =
+        this.cameraMode === 'follow_packet' ||
+        this.cameraMode === 'inspect_arc' ||
+        this.cameraMode === 'sectional' ||
+        this.cameraMode === 'final_seam';
+
+      if (this.transitionAlpha < 1 || isTracking) {
+        const lerpRate = Math.min(1, realDeltaSeconds * 4.5);
+        this.camera.position.lerp(this.desiredPos, lerpRate);
+        this.controls.target.lerp(this.desiredLookAt, lerpRate);
+        this.transitionAlpha = Math.min(1, this.transitionAlpha + realDeltaSeconds * 1.4);
+      }
+    }
+
+    this.controls.update();
+    this.composer.render();
+  }
+
+  private onPointerDown = (e: PointerEvent): void => {
+    this.pointerDownPos = { x: e.clientX, y: e.clientY };
+  };
+
+  private onPointerUp = (e: PointerEvent): void => {
+    const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
+    if (dist > 5) return;
+
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+
+    const packetHits = this.raycaster.intersectObjects(this.extrusionSystem.getRaycastTargets(), false);
+    if (packetHits.length > 0) {
+      const pid = this.extrusionSystem.getPacketIdFromHit(packetHits[0].object);
+      if (pid !== null) {
+        this.callbacks.onSelectPacket(pid);
+        return;
+      }
+    }
+
+    const segHits = this.raycaster.intersectObjects(this.ringBuilder.getRaycastTargets(), false);
+    if (segHits.length > 0) {
+      const segIdx = segHits[0].object.userData?.segmentIndex;
+      if (typeof segIdx === 'number') {
+        this.callbacks.onSelectSegment(segIdx);
+      }
+    }
+  };
+
+  private onResize = (): void => {
+    const parent = this.renderer.domElement.parentElement;
+    const w = parent?.clientWidth || window.innerWidth;
+    const h = parent?.clientHeight || window.innerHeight;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+    this.composer.setSize(w, h);
+    this.bloomPass.setSize(w, h);
+  };
+
+  public dispose(): void {
+    this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);
+    this.renderer.domElement.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('resize', this.onResize);
+    this.controls.dispose();
+    this.ringBuilder.dispose();
+    this.extrusionSystem.dispose();
+    this.ringShadowMaskTex.dispose();
+    this.envRenderTarget.dispose();
+    this.composer.dispose();
+    this.renderer.dispose();
+  }
+}

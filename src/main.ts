@@ -1,0 +1,165 @@
+import './style.css';
+import { OrbitalConstructionEngine } from './sim/engine';
+import { ScenarioId } from './sim/types';
+import { CameraMode } from './scene/cameraState';
+import { OrbitalScene } from './scene/orbitalScene';
+import { HudController } from './ui/hud';
+
+const appEl = document.getElementById('app');
+if (!appEl) {
+  throw new Error('Missing #app mount element');
+}
+
+const canvasHost = document.createElement('main');
+canvasHost.id = 'canvas-host';
+canvasHost.setAttribute('aria-label', '3D Orbital Simulation Viewport');
+appEl.appendChild(canvasHost);
+
+const hudHost = document.createElement('div');
+appEl.appendChild(hudHost);
+
+const engine = new OrbitalConstructionEngine('standard', 303);
+// Advance slightly so initial view shows stationary Ringthroat vomiting slurry into the drawn orbital arc
+engine.step(12.0);
+
+let isPlaying = true;
+let simSpeed = 1;
+let cameraMode: CameraMode = 'overview';
+let selectedSegmentIndex = 0;
+let selectedPacketId: number | null = engine.packets[0]?.id ?? null;
+
+const scene = new OrbitalScene(canvasHost, {
+  onSelectSegment: (segIdx) => {
+    selectedSegmentIndex = segIdx;
+    scene.setSelectedSegmentIndex(segIdx);
+    if (cameraMode !== 'sectional') {
+      cameraMode = 'inspect_arc';
+      scene.setCameraMode('inspect_arc');
+    }
+  },
+  onSelectPacket: (pktId) => {
+    selectedPacketId = pktId;
+    scene.setFollowedPacketId(pktId);
+    cameraMode = 'follow_packet';
+    scene.setCameraMode('follow_packet');
+  },
+});
+
+scene.setSelectedSegmentIndex(selectedSegmentIndex);
+scene.setFollowedPacketId(selectedPacketId);
+
+const hud = new HudController(hudHost, {
+  onTogglePlay: () => {
+    isPlaying = !isPlaying;
+  },
+  onStepOnce: () => {
+    isPlaying = false;
+    engine.step(0.5);
+  },
+  onReset: () => {
+    engine.reset(engine.scenario, 303);
+    selectedPacketId = null;
+    scene.setFollowedPacketId(null);
+  },
+  onChangeSpeed: (speed) => {
+    simSpeed = speed;
+  },
+  onChangeScenario: (scenario: ScenarioId) => {
+    engine.reset(scenario, 303);
+    engine.step(6.0);
+    selectedPacketId = engine.packets[0]?.id ?? null;
+    scene.setFollowedPacketId(selectedPacketId);
+  },
+  onChangeCameraMode: (mode) => {
+    cameraMode = mode;
+    if (mode === 'follow_packet' && !engine.packets.some((p) => p.id === selectedPacketId)) {
+      selectedPacketId = engine.packets[0]?.id ?? null;
+      scene.setFollowedPacketId(selectedPacketId);
+    }
+    scene.setCameraMode(mode);
+  },
+  onSelectSegment: (idx) => {
+    selectedSegmentIndex = idx;
+    scene.setSelectedSegmentIndex(idx);
+  },
+  onSelectPacket: (pktId) => {
+    selectedPacketId = pktId;
+    scene.setFollowedPacketId(pktId);
+  },
+  onToggleFeedstockCut: () => {
+    engine.setFeedstockCut(!engine.feedstockCut);
+  },
+  onScrubKeyframe: (index) => {
+    isPlaying = false;
+    engine.restoreKeyframe(index);
+  },
+  onReplayFinalSeam: () => {
+    engine.prepareFinalSeamReplay();
+    isPlaying = true;
+    simSpeed = 1;
+    cameraMode = 'final_seam';
+    scene.setCameraMode('final_seam');
+  },
+});
+
+// Keyboard shortcuts
+window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    isPlaying = !isPlaying;
+    if (isPlaying) hud.clearScrubLock();
+  } else if (e.key === '1') {
+    cameraMode = 'overview';
+    scene.setCameraMode('overview');
+  } else if (e.key === '2') {
+    cameraMode = 'equatorial';
+    scene.setCameraMode('equatorial');
+  } else if (e.key === '3') {
+    cameraMode = 'follow_packet';
+    scene.setCameraMode('follow_packet');
+  } else if (e.key === '4') {
+    cameraMode = 'inspect_arc';
+    scene.setCameraMode('inspect_arc');
+  } else if (e.key === '5') {
+    cameraMode = 'sectional';
+    scene.setCameraMode('sectional');
+  } else if (e.key === '6') {
+    cameraMode = 'final_seam';
+    scene.setCameraMode('final_seam');
+  } else if (e.key === 'r' || e.key === 'R') {
+    hud.clearScrubLock();
+    engine.prepareFinalSeamReplay();
+    isPlaying = true;
+    simSpeed = 1;
+    cameraMode = 'final_seam';
+    scene.setCameraMode('final_seam');
+  } else if (e.key === 'h' || e.key === 'H') {
+    hud.toggleHud();
+  }
+});
+
+let lastTime = performance.now();
+let hudAccum = 0;
+
+function animate(now: number): void {
+  const realDt = Math.min(0.1, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (isPlaying) {
+    engine.step(realDt * simSpeed);
+  }
+
+  scene.update(engine, realDt);
+
+  hudAccum += realDt;
+  if (hudAccum >= 0.08) {
+    hudAccum = 0;
+    hud.update(engine, isPlaying, simSpeed, cameraMode, selectedSegmentIndex, selectedPacketId);
+  }
+
+  requestAnimationFrame(animate);
+}
+
+hud.update(engine, isPlaying, simSpeed, cameraMode, selectedSegmentIndex, selectedPacketId);
+requestAnimationFrame(animate);
