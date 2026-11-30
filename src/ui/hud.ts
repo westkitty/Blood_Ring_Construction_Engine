@@ -102,7 +102,7 @@ export class HudController {
   private speedButtons: Map<number, HTMLButtonElement> = new Map();
   private cameraButtons: Map<CameraMode, HTMLButtonElement> = new Map();
 
-  private isHudHidden = false;
+  private isHudHidden = true;
   private isPanelCollapsed = typeof window !== 'undefined' && window.innerWidth < 1100;
   private scrubbedKeyframe: number | null = null;
 
@@ -114,7 +114,7 @@ export class HudController {
 
   private renderShell(): void {
     this.root.innerHTML = `
-      <div class="hud-layer" id="hud-layer">
+      <div class="hud-layer hud-hidden" id="hud-layer">
         <button id="btn-show-hud" class="hud-restore-btn" aria-label="Show HUD">Show HUD (H)</button>
 
         <header class="hud-header hud-collapsible">
@@ -209,8 +209,8 @@ export class HudController {
 
           <div class="dock-row">
             <div class="cam-tablist" id="camera-btn-group" role="tablist" aria-label="Camera Views">
-              <button class="cam-btn" type="button" role="tab" aria-selected="false" data-mode="system">0 System View</button>
-              <button class="cam-btn active" type="button" role="tab" aria-selected="true" data-mode="overview">1 Overview</button>
+              <button class="cam-btn active" type="button" role="tab" aria-selected="true" data-mode="system">0 System View</button>
+              <button class="cam-btn" type="button" role="tab" aria-selected="false" data-mode="overview">1 Overview</button>
               <button class="cam-btn" type="button" role="tab" aria-selected="false" data-mode="equatorial">2 Equatorial</button>
               <button class="cam-btn" type="button" role="tab" aria-selected="false" data-mode="follow_packet">3 Follow Packet</button>
               <button class="cam-btn" type="button" role="tab" aria-selected="false" data-mode="inspect_arc">4 Inspect Arc</button>
@@ -239,6 +239,7 @@ export class HudController {
           <ul>
             <li><strong>043 HARBORHEX (Provisional):</strong> Selected as a documented provisional infrastructure strain for this project; not published as new canon.</li>
             <li><strong>Project Role Assignments:</strong> <code>033 Helionth</code> scout transport (interpretation of housing other strains), <code>031 Nullthorn</code> Titan scale in this force, <code>008 Aerokarst</code> full gas-giant dismantling extension, and <code>001 Magma Pleuron</code> deep geological adjustment.</li>
+            <li><strong>The Unfallen Star &amp; Heliocentric System:</strong> The Unfallen Star sits at system center while all 5 planets spin on their axes and orbit the star. Authored Blender GLB models from Google Drive are used for <code>001</code>, <code>003</code>, <code>005</code>, <code>008</code>, <code>009</code>, <code>012</code>, <code>032</code>, and <code>044</code> (with procedural topologies for the remaining 6 strains).</li>
             <li><strong>Provisional System Ordering &amp; Metrics:</strong> The 5-body system layout (Fallenstar Prime, Donor Gas Giant, Surviving Gas Giant, Inner Arid Planet, Outer Cryo World &amp; Moons), 72 angular segments, and quantitative rates are demonstration parameters.</li>
           </ul>
         </div>

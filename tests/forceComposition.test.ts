@@ -41,27 +41,41 @@ describe('Drakken Force Composition Simulation', () => {
 
     for (const u of group1) {
       const dist = Math.hypot(u.position.x, u.position.y, u.position.z);
-      expect(dist).toBeGreaterThanOrEqual(180);
+      expect(dist).toBeGreaterThanOrEqual(300);
       expect(u.approachProgress).toBe(0);
     }
 
-    engine.step(2.0);
+    // Step smoothly to t = 19.0s: all 4 Group 1 scouts are mid-approach
+    for (let i = 0; i < 38; i++) {
+      engine.step(0.5);
+    }
     for (const u of group1) {
       expect(u.activityState).toBe('approaching_deep_space');
       expect(u.approachProgress).toBeGreaterThan(0);
       expect(u.approachProgress).toBeLessThan(1);
     }
 
-    engine.step(9.0);
+    // By t = 40s, all 4 Group 1 scouts have completed physical transit
+    for (let i = 0; i < 42; i++) {
+      engine.step(0.5);
+    }
     for (const u of group1) {
       expect(u.approachProgress).toBe(1);
       expect(u.activityState).toBe('active');
     }
   });
 
-  it('keeps 031 NULLTHORN mobile across planetary engagements and only gives Prime a Blood Ring', () => {
+  it('orbits Fallenstar Prime around The Unfallen Star and keeps 031 NULLTHORN mobile', () => {
     const engine = new OrbitalConstructionEngine('standard', 303);
-    engine.step(24.0);
+    expect(engine.campaign.starName).toBe('The Unfallen Star');
+    expect(engine.campaign.starPosition).toEqual({ x: 0, y: 0, z: 0 });
+    const primeStart = { ...engine.campaign.bodies.fallenstar_prime.position };
+
+    // Advance past Group 3 Nullthorn arrival (t = 90s)
+    engine.step(92.0);
+    const primeAfter = engine.campaign.bodies.fallenstar_prime.position;
+    const primeOrbitMoved = Math.hypot(primeAfter.x - primeStart.x, primeAfter.z - primeStart.z);
+    expect(primeOrbitMoved).toBeGreaterThan(30);
 
     const nullthornStart = engine.campaign.units.find((u) => u.id === '031_nullthorn')!;
     const posA = { ...nullthornStart.position };
@@ -69,7 +83,7 @@ describe('Drakken Force Composition Simulation', () => {
     let maxMovedDist = 0;
 
     for (let i = 0; i < 6; i++) {
-      engine.step(7.0);
+      engine.step(8.0);
       const nt = engine.campaign.units.find((u) => u.id === '031_nullthorn')!;
       seenTargets.add(nt.targetBodyId);
       const d = Math.hypot(nt.position.x - posA.x, nt.position.y - posA.y, nt.position.z - posA.z);
@@ -88,7 +102,18 @@ describe('Drakken Force Composition Simulation', () => {
 
   it('runs concurrent multi-body Group 4 dependencies: Aerokarst -> Atmantid & Gorevault ~99.5% harvest', () => {
     const engine = new OrbitalConstructionEngine('standard', 303);
-    for (let i = 0; i < 180; i++) {
+    for (let i = 0; i < 220; i++) {
+      engine.step(0.5);
+    }
+
+    const midActiveBodies = new Set(
+      engine.campaign.units
+        .filter((u) => u.activityState === 'active' || u.activityState === 'transferring' || u.activityState === 'transiting')
+        .map((u) => u.targetBodyId),
+    );
+    expect(midActiveBodies.size).toBeGreaterThanOrEqual(2);
+
+    for (let i = 0; i < 100; i++) {
       engine.step(0.5);
     }
 
@@ -99,13 +124,6 @@ describe('Drakken Force Composition Simulation', () => {
     expect(camp.bodies.fallenstar_prime.atmosphereConverted).toBeGreaterThan(0.2);
     expect(camp.bodies.fallenstar_prime.biosphereHarvestedRatio).toBeGreaterThan(0.5);
     expect(camp.bodies.fallenstar_prime.biosphereHarvestedRatio).toBeLessThanOrEqual(0.995);
-
-    const activeBodies = new Set(
-      camp.units
-        .filter((u) => u.activityState === 'active' || u.activityState === 'transferring' || u.activityState === 'transiting')
-        .map((u) => u.targetBodyId),
-    );
-    expect(activeBodies.size).toBeGreaterThanOrEqual(2);
   });
 
   it('preserves full campaign state across deterministic snapshot and restore', () => {

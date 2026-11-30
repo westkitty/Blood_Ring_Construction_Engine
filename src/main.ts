@@ -19,12 +19,10 @@ const hudHost = document.createElement('div');
 appEl.appendChild(hudHost);
 
 const engine = new OrbitalConstructionEngine('standard', 303);
-// Advance so Blood Ring extrusion and multi-group Drakken campaign are immediately observable
-engine.step(26.0);
 
 let isPlaying = true;
 let simSpeed = 1;
-let cameraMode: CameraMode = 'overview';
+let cameraMode: CameraMode = 'system';
 let selectedSegmentIndex = 0;
 let selectedPacketId: number | null = engine.packets[0]?.id ?? null;
 
@@ -63,6 +61,7 @@ const scene = new OrbitalScene(canvasHost, {
   },
 });
 
+scene.setCameraMode('system');
 scene.setSelectedSegmentIndex(selectedSegmentIndex);
 scene.setFollowedPacketId(selectedPacketId);
 

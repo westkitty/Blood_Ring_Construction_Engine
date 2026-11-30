@@ -33,6 +33,7 @@ export interface CameraStateInput {
   ringRotationAngle: number;
   selectedSegmentIndex: number;
   followedPacket: MaterialPacket | null;
+  primePosition?: Vec3;
   trackedPosition?: Vec3 | null;
   trackedRadius?: number;
 }
@@ -97,15 +98,25 @@ export function computeCameraTargetPose(input: CameraStateInput): CameraTargetPo
     ringRotationAngle,
     selectedSegmentIndex,
     followedPacket,
+    primePosition,
     trackedPosition,
     trackedRadius,
   } = input;
 
+  const px = primePosition?.x ?? 0;
+  const py = primePosition?.y ?? 0;
+  const pz = primePosition?.z ?? 0;
+
+  const offsetPose = (pose: CameraTargetPose): CameraTargetPose => ({
+    position: { x: pose.position.x + px, y: pose.position.y + py, z: pose.position.z + pz },
+    lookAt: { x: pose.lookAt.x + px, y: pose.lookAt.y + py, z: pose.lookAt.z + pz },
+  });
+
   switch (mode) {
     case 'system': {
       return {
-        position: { x: 25, y: 125, z: 225 },
-        lookAt: { x: -5, y: 0, z: 5 },
+        position: { x: 0, y: 245, z: 460 },
+        lookAt: { x: 0, y: 0, z: 0 },
       };
     }
 
@@ -121,30 +132,30 @@ export function computeCameraTargetPose(input: CameraStateInput): CameraTargetPo
           lookAt: trackedPosition,
         };
       }
-      return {
+      return offsetPose({
         position: { x: 8, y: 15, z: 46 },
         lookAt: { x: 0, y: 0, z: 0 },
-      };
+      });
     }
 
     case 'overview': {
-      return {
+      return offsetPose({
         position: { x: 8, y: 15, z: 46 },
         lookAt: { x: 0, y: 0, z: 0 },
-      };
+      });
     }
 
     case 'equatorial': {
       const camAngle = 0.42;
       const dist = RING_RADIUS + 20.5;
-      return {
+      return offsetPose({
         position: {
           x: Math.cos(camAngle) * dist,
           y: 0,
           z: Math.sin(camAngle) * dist,
         },
         lookAt: { x: 0, y: 0, z: 0 },
-      };
+      });
     }
 
     case 'follow_packet': {
@@ -159,27 +170,27 @@ export function computeCameraTargetPose(input: CameraStateInput): CameraTargetPo
         const nz = pktPos.z / r;
         const tx = -nz;
         const tz = nx;
-        return {
+        return offsetPose({
           position: {
             x: pktPos.x + nx * 4.4 - tx * 3.8,
             y: pktPos.y + 2.4,
             z: pktPos.z + nz * 4.4 - tz * 3.8,
           },
           lookAt: pktPos,
-        };
+        });
       }
       // Fallback: frame Ringthroat's moving orbital maw
       const mawWorldAngle = RINGTHROAT_PLANET_ANGLE - planetRotationAngle;
       const mawX = Math.cos(mawWorldAngle) * (RING_RADIUS - 1.2);
       const mawZ = Math.sin(mawWorldAngle) * (RING_RADIUS - 1.2);
-      return {
+      return offsetPose({
         position: {
           x: Math.cos(mawWorldAngle + 0.42) * (RING_RADIUS + 9.0),
           y: 4.5,
           z: Math.sin(mawWorldAngle + 0.42) * (RING_RADIUS + 9.0),
         },
         lookAt: { x: mawX, y: 0.2, z: mawZ },
-      };
+      });
     }
 
     case 'inspect_arc': {
@@ -190,14 +201,14 @@ export function computeCameraTargetPose(input: CameraStateInput): CameraTargetPo
         y: 0,
         z: Math.sin(worldAngle) * RING_RADIUS,
       };
-      return {
+      return offsetPose({
         position: {
           x: Math.cos(worldAngle + 0.28) * (RING_RADIUS + 6.8),
           y: 3.6,
           z: Math.sin(worldAngle + 0.28) * (RING_RADIUS + 6.8),
         },
         lookAt: target,
-      };
+      });
     }
 
     case 'sectional': {
@@ -213,14 +224,14 @@ export function computeCameraTargetPose(input: CameraStateInput): CameraTargetPo
       const radialX = Math.cos(cutAngle);
       const radialZ = Math.sin(cutAngle);
 
-      return {
+      return offsetPose({
         position: {
           x: cutPos.x + tangentX * 4.2 + radialX * 2.4,
           y: 1.1,
           z: cutPos.z + tangentZ * 4.2 + radialZ * 2.4,
         },
         lookAt: cutPos,
-      };
+      });
     }
 
     case 'final_seam': {
@@ -232,14 +243,14 @@ export function computeCameraTargetPose(input: CameraStateInput): CameraTargetPo
         y: 0,
         z: Math.sin(seamAngle) * RING_RADIUS,
       };
-      return {
+      return offsetPose({
         position: {
           x: Math.cos(seamAngle + 0.28) * (RING_RADIUS + 6.6),
           y: 3.2,
           z: Math.sin(seamAngle + 0.28) * (RING_RADIUS + 6.6),
         },
         lookAt: seamPos,
-      };
+      });
     }
   }
 }

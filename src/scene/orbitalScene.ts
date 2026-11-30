@@ -12,7 +12,6 @@ import {
   createNebulaBackdropTexture,
   createPlanetTextures,
   createRingTextures,
-  createStarGlowTexture,
 } from './textures';
 import { BloodRingBuilder } from './ringBuilder';
 import { ExtrusionSystem } from './extrusionSystem';
@@ -36,6 +35,7 @@ export class OrbitalScene {
   private readonly camera: THREE.PerspectiveCamera;
   private readonly controls: OrbitControls;
 
+  private readonly primeSystemGroup = new THREE.Group();
   private readonly planetGroup = new THREE.Group();
   private readonly planetMesh: THREE.Mesh;
   private readonly cloudShadowMesh: THREE.Mesh;
@@ -43,6 +43,10 @@ export class OrbitalScene {
   private readonly cirrusMesh: THREE.Mesh;
   private readonly lightningMat: THREE.ShaderMaterial;
   private readonly cityLightsMat: THREE.ShaderMaterial;
+  private readonly frontAtmoMat: THREE.ShaderMaterial;
+  private readonly backAtmoMat: THREE.ShaderMaterial;
+  private readonly starLight: THREE.DirectionalLight;
+  private readonly rimLight: THREE.DirectionalLight;
   private readonly moonMesh: THREE.Mesh;
   private readonly ringBuilder: BloodRingBuilder;
   private readonly extrusionSystem: ExtrusionSystem;
@@ -52,6 +56,7 @@ export class OrbitalScene {
   private readonly ringShadowMaskTex: THREE.DataTexture;
   private readonly ringShadowUniforms: {
     uSunDir: { value: THREE.Vector3 };
+    uPrimePos: { value: THREE.Vector3 };
     uRingMaskTex: { value: THREE.DataTexture };
     uRingRotation: { value: number };
     uRingRadius: { value: number };
@@ -96,14 +101,14 @@ export class OrbitalScene {
     this.scene.environment = this.envRenderTarget.texture;
 
     const aspect = w / h;
-    this.camera = new THREE.PerspectiveCamera(44, aspect, 0.2, 1400);
-    this.camera.position.set(8, 15, 46);
+    this.camera = new THREE.PerspectiveCamera(44, aspect, 0.2, 2600);
+    this.camera.position.set(0, 245, 460);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
     this.controls.minDistance = 2.4;
-    this.controls.maxDistance = 420;
+    this.controls.maxDistance = 900;
     this.controls.addEventListener('start', () => {
       if (this.cameraMode === 'overview' || this.cameraMode === 'equatorial' || this.cameraMode === 'system') {
         this.userOverrodeOrbit = true;
@@ -117,34 +122,36 @@ export class OrbitalScene {
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(new OutputPass());
 
-    // Lighting: Crisp raking solar key light + true deep-space nighttime darkness
-    const starLight = new THREE.DirectionalLight(0xfff6ea, 3.0);
-    starLight.position.copy(SUN_DIR).multiplyScalar(52);
-    starLight.castShadow = true;
-    starLight.shadow.mapSize.set(2048, 2048);
-    starLight.shadow.camera.near = 10;
-    starLight.shadow.camera.far = 100;
+    // Lighting: Crisp solar key light tracking Fallenstar Prime's orbit around The Unfallen Star
+    this.starLight = new THREE.DirectionalLight(0xfff6ea, 3.0);
+    this.starLight.position.copy(SUN_DIR).multiplyScalar(52);
+    this.starLight.castShadow = true;
+    this.starLight.shadow.mapSize.set(2048, 2048);
+    this.starLight.shadow.camera.near = 10;
+    this.starLight.shadow.camera.far = 100;
     const d = 24;
-    starLight.shadow.camera.left = -d;
-    starLight.shadow.camera.right = d;
-    starLight.shadow.camera.top = d;
-    starLight.shadow.camera.bottom = -d;
-    starLight.shadow.bias = -0.0005;
-    starLight.shadow.normalBias = 0.04;
-    this.scene.add(starLight);
+    this.starLight.shadow.camera.left = -d;
+    this.starLight.shadow.camera.right = d;
+    this.starLight.shadow.camera.top = d;
+    this.starLight.shadow.camera.bottom = -d;
+    this.starLight.shadow.bias = -0.0005;
+    this.starLight.shadow.normalBias = 0.04;
+    this.scene.add(this.starLight);
+    this.scene.add(this.starLight.target);
 
     const hemiLight = new THREE.HemisphereLight(0x88b4e8, 0x100c14, 0.03);
     this.scene.add(hemiLight);
 
-    const rimLight = new THREE.DirectionalLight(0x4c6b9c, 0.04);
-    rimLight.position.copy(SUN_DIR).multiplyScalar(-45);
-    this.scene.add(rimLight);
+    this.rimLight = new THREE.DirectionalLight(0x4c6b9c, 0.04);
+    this.rimLight.position.copy(SUN_DIR).multiplyScalar(-45);
+    this.scene.add(this.rimLight);
+    this.scene.add(this.rimLight.target);
 
     const ambient = new THREE.AmbientLight(0x0c1018, 0.015);
     this.scene.add(ambient);
 
-    // Subtle Milky Way sky dome, circular starfield, & Distant Host Star
-    const skyGeo = new THREE.SphereGeometry(900, 32, 24);
+    // Subtle Milky Way sky dome & circular starfield (The Unfallen Star sits at 0,0,0 inside SystemScene)
+    const skyGeo = new THREE.SphereGeometry(1600, 32, 24);
     const skyMat = new THREE.MeshBasicMaterial({
       map: createNebulaBackdropTexture(),
       side: THREE.BackSide,
@@ -152,7 +159,7 @@ export class OrbitalScene {
     });
     this.scene.add(new THREE.Mesh(skyGeo, skyMat));
     this.scene.add(this.createStarfield());
-    this.addDistantHostStar();
+    this.scene.add(this.primeSystemGroup);
 
     // Live analytical Blood Ring filtered-light shadow mask
     this.ringShadowMaskTex = new THREE.DataTexture(
@@ -168,6 +175,7 @@ export class OrbitalScene {
 
     this.ringShadowUniforms = {
       uSunDir: { value: SUN_DIR.clone() },
+      uPrimePos: { value: new THREE.Vector3(0, 0, 0) },
       uRingMaskTex: { value: this.ringShadowMaskTex },
       uRingRotation: { value: 0 },
       uRingRadius: { value: RING_RADIUS },
@@ -175,9 +183,10 @@ export class OrbitalScene {
     };
 
     const applyRingShadowHook = (mat: THREE.MeshStandardMaterial, cacheKey: string) => {
-      mat.customProgramCacheKey = () => cacheKey;
+      mat.customProgramCacheKey = () => `${cacheKey}-heliocentric`;
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uSunDir = this.ringShadowUniforms.uSunDir;
+        shader.uniforms.uPrimePos = this.ringShadowUniforms.uPrimePos;
         shader.uniforms.uRingMaskTex = this.ringShadowUniforms.uRingMaskTex;
         shader.uniforms.uRingRotation = this.ringShadowUniforms.uRingRotation;
         shader.uniforms.uRingRadius = this.ringShadowUniforms.uRingRadius;
@@ -200,6 +209,7 @@ export class OrbitalScene {
             '#include <common>',
             `#include <common>
              uniform vec3 uSunDir;
+             uniform vec3 uPrimePos;
              uniform sampler2D uRingMaskTex;
              uniform float uRingRotation;
              uniform float uRingRadius;
@@ -210,7 +220,8 @@ export class OrbitalScene {
             '#include <opaque_fragment>',
             `#include <opaque_fragment>
              vec3 rsSun = normalize(uSunDir);
-             vec2 rsP = vRingShadowWorldPos.xz;
+             vec3 rsRelPos = vRingShadowWorldPos - uPrimePos;
+             vec2 rsP = rsRelPos.xz;
              vec2 rsD = rsSun.xz;
              float rsA = dot(rsD, rsD);
              float rsB = 2.0 * dot(rsP, rsD);
@@ -224,7 +235,7 @@ export class OrbitalScene {
                for (int k = 0; k < 2; k++) {
                  float t = (k == 0) ? t1 : t2;
                  if (t > 0.0) {
-                   vec3 hitPt = vRingShadowWorldPos + rsSun * t;
+                   vec3 hitPt = rsRelPos + rsSun * t;
                    float wallMask = 1.0 - smoothstep(0.75, 1.08, abs(hitPt.y));
                    if (wallMask > 0.01) {
                      float localAng = atan(hitPt.z, hitPt.x) + uRingRotation;
@@ -397,7 +408,7 @@ export class OrbitalScene {
 
     // FrontSide Rayleigh + Terminator scattering shell
     const frontAtmoGeo = new THREE.SphereGeometry(PLANET_RADIUS + 0.26, 48, 36);
-    const frontAtmoMat = new THREE.ShaderMaterial({
+    this.frontAtmoMat = new THREE.ShaderMaterial({
       uniforms: {
         uSunDir: { value: SUN_DIR.clone() },
       },
@@ -432,11 +443,11 @@ export class OrbitalScene {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    this.planetGroup.add(new THREE.Mesh(frontAtmoGeo, frontAtmoMat));
+    this.planetGroup.add(new THREE.Mesh(frontAtmoGeo, this.frontAtmoMat));
 
     // Outer BackSide atmospheric limb halo (strictly on sunlit limb, no cartoon blue night outline)
     const atmoGeo = new THREE.SphereGeometry(PLANET_RADIUS + 0.34, 48, 36);
-    const atmoMat = new THREE.ShaderMaterial({
+    this.backAtmoMat = new THREE.ShaderMaterial({
       uniforms: {
         uSunDir: { value: SUN_DIR.clone() },
       },
@@ -467,9 +478,9 @@ export class OrbitalScene {
       side: THREE.BackSide,
       depthWrite: false,
     });
-    this.planetGroup.add(new THREE.Mesh(atmoGeo, atmoMat));
+    this.planetGroup.add(new THREE.Mesh(atmoGeo, this.backAtmoMat));
 
-    this.scene.add(this.planetGroup);
+    this.primeSystemGroup.add(this.planetGroup);
 
     // Distant Orbiting Moon
     const moonTextures = createMoonTextures();
@@ -487,16 +498,16 @@ export class OrbitalScene {
     this.moonMesh = new THREE.Mesh(moonGeo, moonMat);
     this.moonMesh.castShadow = true;
     this.moonMesh.receiveShadow = true;
-    this.scene.add(this.moonMesh);
+    this.primeSystemGroup.add(this.moonMesh);
 
     // Ring Builder & Extrusion System
     const ringTextures = createRingTextures();
     this.ringBuilder = new BloodRingBuilder(ringTextures, SUN_DIR);
-    this.scene.add(this.ringBuilder.group);
+    this.primeSystemGroup.add(this.ringBuilder.group);
 
     this.extrusionSystem = new ExtrusionSystem();
-    this.scene.add(this.extrusionSystem.planetAnchorGroup);
-    this.scene.add(this.extrusionSystem.worldGroup);
+    this.primeSystemGroup.add(this.extrusionSystem.planetAnchorGroup);
+    this.primeSystemGroup.add(this.extrusionSystem.worldGroup);
 
     this.systemScene = new SystemScene();
     this.scene.add(this.systemScene.group);
@@ -530,44 +541,6 @@ export class OrbitalScene {
     return rt;
   }
 
-  private addDistantHostStar(): void {
-    const starPos = SUN_DIR.clone().multiplyScalar(340);
-    const starCore = new THREE.Mesh(
-      new THREE.SphereGeometry(6.5, 24, 24),
-      new THREE.MeshBasicMaterial({ color: 0xfff8e8 }),
-    );
-    starCore.position.copy(starPos);
-    this.scene.add(starCore);
-
-    const glowTex = createStarGlowTexture();
-    const innerCorona = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: glowTex,
-        color: 0xfff0cc,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    innerCorona.position.copy(starPos);
-    innerCorona.scale.set(42, 42, 1);
-    this.scene.add(innerCorona);
-
-    const outerCorona = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: glowTex,
-        color: 0xffb86b,
-        transparent: true,
-        opacity: 0.55,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    outerCorona.position.copy(starPos);
-    outerCorona.scale.set(85, 85, 1);
-    this.scene.add(outerCorona);
-  }
-
   private createStarfield(): THREE.Points {
     const count = 3200;
     const positions = new Float32Array(count * 3);
@@ -586,7 +559,7 @@ export class OrbitalScene {
       const theta = u * 2 * Math.PI;
       const bandBias = i < count * 0.4 ? (v - 0.5) * 0.42 : Math.acos(2 * v - 1) - Math.PI / 2;
       const phi = Math.PI / 2 + bandBias;
-      const rad = 360 + next() * 340;
+      const rad = 650 + next() * 700;
 
       positions[i * 3] = rad * Math.sin(phi) * Math.cos(theta);
       positions[i * 3 + 1] = rad * Math.cos(phi);
@@ -675,7 +648,36 @@ export class OrbitalScene {
     }
   }
 
+  private readonly tmpPrimePos = new THREE.Vector3();
+  private readonly tmpSunDir = new THREE.Vector3();
+
   public update(engine: OrbitalConstructionEngine, realDeltaSeconds: number): void {
+    // Position Fallenstar Prime & its orbital system along its orbit around The Unfallen Star (0,0,0)
+    const primePos = engine.campaign.bodies.fallenstar_prime.position;
+    this.tmpPrimePos.set(primePos.x, primePos.y, primePos.z);
+    this.primeSystemGroup.position.copy(this.tmpPrimePos);
+
+    // Compute dynamic vector from Fallenstar Prime toward The Unfallen Star (0,0,0)
+    this.tmpSunDir.set(-primePos.x, -primePos.y, -primePos.z);
+    if (this.tmpSunDir.lengthSq() < 1e-6) {
+      this.tmpSunDir.copy(SUN_DIR);
+    } else {
+      this.tmpSunDir.normalize();
+    }
+
+    this.starLight.position.copy(this.tmpPrimePos).addScaledVector(this.tmpSunDir, 52);
+    this.starLight.target.position.copy(this.tmpPrimePos);
+    this.rimLight.position.copy(this.tmpPrimePos).addScaledVector(this.tmpSunDir, -45);
+    this.rimLight.target.position.copy(this.tmpPrimePos);
+
+    this.ringShadowUniforms.uSunDir.value.copy(this.tmpSunDir);
+    this.ringShadowUniforms.uPrimePos.value.copy(this.tmpPrimePos);
+    this.cityLightsMat.uniforms.uSunDir.value.copy(this.tmpSunDir);
+    this.lightningMat.uniforms.uSunDir.value.copy(this.tmpSunDir);
+    this.frontAtmoMat.uniforms.uSunDir.value.copy(this.tmpSunDir);
+    this.backAtmoMat.uniforms.uSunDir.value.copy(this.tmpSunDir);
+    this.ringBuilder.setSunAndPrime(this.tmpSunDir, this.tmpPrimePos);
+
     // Independent dual rotation + multi-layer weather parallax
     this.planetGroup.rotation.y = engine.planetRotationAngle;
     this.stormMesh.rotation.y = engine.timeElapsed * 0.012;
@@ -766,6 +768,7 @@ export class OrbitalScene {
         ringRotationAngle: engine.ringRotationAngle,
         selectedSegmentIndex: this.selectedSegmentIndex,
         followedPacket,
+        primePosition: primePos,
         trackedPosition,
         trackedRadius,
       });
@@ -773,12 +776,7 @@ export class OrbitalScene {
       this.desiredPos.set(pose.position.x, pose.position.y, pose.position.z);
       this.desiredLookAt.set(pose.lookAt.x, pose.lookAt.y, pose.lookAt.z);
 
-      const isTracking =
-        this.cameraMode === 'follow_packet' ||
-        this.cameraMode === 'inspect_arc' ||
-        this.cameraMode === 'sectional' ||
-        this.cameraMode === 'final_seam' ||
-        this.cameraMode === 'track_drakken';
+      const isTracking = this.cameraMode !== 'system';
 
       if (this.transitionAlpha < 1 || isTracking) {
         const lerpRate = Math.min(1, realDeltaSeconds * 4.5);

@@ -37,6 +37,9 @@ export interface SystemBodyState {
   name: string;
   kind: SystemBodyKind;
   provisionalName: boolean;
+  orbitRadius: number;
+  orbitSpeed: number;
+  orbitAngle: number;
   position: Vec3;
   radius: number;
   hasOceans: boolean;
@@ -112,6 +115,8 @@ export interface GasTransferStreamState {
 }
 
 export interface DrakkenCampaignState {
+  starName: string;
+  starPosition: Vec3;
   activeGroup: 1 | 2 | 3 | 4;
   bodies: Record<SystemBodyId, SystemBodyState>;
   units: DrakkenUnitState[];
@@ -140,7 +145,7 @@ interface UnitBlueprint {
 }
 
 const UNIT_BLUEPRINTS: UnitBlueprint[] = [
-  // GROUP 1 — RECONNAISSANCE
+  // GROUP 1 — RECONNAISSANCE (staggered deep-space arrival, no Hookshot/instant entry)
   {
     id: '005_tremorhound',
     code: '005',
@@ -153,9 +158,9 @@ const UNIT_BLUEPRINTS: UnitBlueprint[] = [
     departureBehavior: 'Withdraws to orbital transport after fault-map handoff to Fault-Tongue',
     dependencies: [],
     initialTarget: 'fallenstar_prime',
-    deepSpaceOrigin: { x: -185, y: 52, z: -135 },
-    arrivalStartTime: 0,
-    approachDuration: 7.5,
+    deepSpaceOrigin: { x: -340, y: 74, z: -220 },
+    arrivalStartTime: 14.0,
+    approachDuration: 18.0,
     initialConsequence: 'Deep-space approach toward Fallenstar Prime seismic survey',
   },
   {
@@ -170,9 +175,9 @@ const UNIT_BLUEPRINTS: UnitBlueprint[] = [
     departureBehavior: 'Recalls brainstone drones and yields crust sites to Group 4 specialists',
     dependencies: [],
     initialTarget: 'outer_cryo_world',
-    deepSpaceOrigin: { x: 175, y: -44, z: -150 },
-    arrivalStartTime: 0,
-    approachDuration: 8.5,
+    deepSpaceOrigin: { x: 320, y: -62, z: -250 },
+    arrivalStartTime: 18.0,
+    approachDuration: 18.0,
     initialConsequence: 'Deep-space approach toward outer cryo substrates & Prime mineral check',
   },
   {
@@ -187,9 +192,9 @@ const UNIT_BLUEPRINTS: UnitBlueprint[] = [
     departureBehavior: 'Maintains outer system resonance picket until final Blood Ring vitrification',
     dependencies: [],
     initialTarget: 'fallenstar_prime',
-    deepSpaceOrigin: { x: -155, y: -38, z: 168 },
-    arrivalStartTime: 0,
-    approachDuration: 6.5,
+    deepSpaceOrigin: { x: -290, y: -54, z: 280 },
+    arrivalStartTime: 8.0,
+    approachDuration: 16.0,
     initialConsequence: 'Deep-space approach; passive Administration signal sweep',
   },
   {
@@ -204,9 +209,9 @@ const UNIT_BLUEPRINTS: UnitBlueprint[] = [
     departureBehavior: 'Relocates to high Lagrange relay post once Harborhex intake stabilizes',
     dependencies: [],
     initialTarget: 'fallenstar_prime',
-    deepSpaceOrigin: { x: 150, y: 64, z: 162 },
-    arrivalStartTime: 0,
-    approachDuration: 6.0,
+    deepSpaceOrigin: { x: 285, y: 88, z: 270 },
+    arrivalStartTime: 4.0,
+    approachDuration: 16.0,
     initialConsequence: 'Deep-space approach; establishing orbital reconnaissance relay',
   },
 
@@ -223,9 +228,9 @@ const UNIT_BLUEPRINTS: UnitBlueprint[] = [
     departureBehavior: 'Dissipates vortex corridors and hands aerial grid to Atmantid',
     dependencies: ['032_lyriboris', '033_helionth'],
     initialTarget: 'fallenstar_prime',
-    deepSpaceOrigin: { x: -195, y: 78, z: 95 },
-    arrivalStartTime: 9.0,
-    approachDuration: 6.0,
+    deepSpaceOrigin: { x: -350, y: 110, z: 195 },
+    arrivalStartTime: 38.0,
+    approachDuration: 16.0,
     initialConsequence: 'Inbound from outer staging to suppress Prime aerial resistance',
   },
   {
@@ -240,9 +245,9 @@ const UNIT_BLUEPRINTS: UnitBlueprint[] = [
     departureBehavior: 'Withdraws from fractured plates once Magma Pleuron assumes deep core work',
     dependencies: ['005_tremorhound'],
     initialTarget: 'inner_rocky_world',
-    deepSpaceOrigin: { x: 205, y: 32, z: -85 },
-    arrivalStartTime: 10.0,
-    approachDuration: 6.5,
+    deepSpaceOrigin: { x: 370, y: 45, z: -165 },
+    arrivalStartTime: 46.0,
+    approachDuration: 16.0,
     initialConsequence: 'Inbound to fracture strata across Inner Rocky World and Prime',
   },
   {
@@ -257,9 +262,9 @@ const UNIT_BLUEPRINTS: UnitBlueprint[] = [
     departureBehavior: 'Yields oceanic currents to CurrentHalo and disperses residual storm cells',
     dependencies: ['012_vortenbray'],
     initialTarget: 'surviving_gas_giant',
-    deepSpaceOrigin: { x: -120, y: 95, z: -185 },
-    arrivalStartTime: 11.0,
-    approachDuration: 6.5,
+    deepSpaceOrigin: { x: -215, y: 130, z: -340 },
+    arrivalStartTime: 54.0,
+    approachDuration: 16.0,
     initialConsequence: 'Inbound for storm-band restructuring on Surviving Gas Giant and Prime',
   },
 
@@ -276,9 +281,9 @@ const UNIT_BLUEPRINTS: UnitBlueprint[] = [
     departureBehavior: 'Cruises outer system perimeter after neutralizing Administration orbital cohesion',
     dependencies: ['032_lyriboris', '012_vortenbray'],
     initialTarget: 'fallenstar_prime',
-    deepSpaceOrigin: { x: 225, y: 88, z: 135 },
-    arrivalStartTime: 14.0,
-    approachDuration: 7.0,
+    deepSpaceOrigin: { x: 390, y: 120, z: 235 },
+    arrivalStartTime: 70.0,
+    approachDuration: 20.0,
     initialConsequence: 'Titan approach vector locked on Administration orbital defense grid',
   },
 
@@ -295,9 +300,9 @@ const UNIT_BLUEPRINTS: UnitBlueprint[] = [
     departureBehavior: 'Seals depleted donor gas core and enters dormant drift',
     dependencies: ['031_nullthorn'],
     initialTarget: 'donor_gas_giant',
-    deepSpaceOrigin: { x: -210, y: 24, z: -140 },
-    arrivalStartTime: 17.5,
-    approachDuration: 5.5,
+    deepSpaceOrigin: { x: -375, y: 38, z: -245 },
+    arrivalStartTime: 92.0,
+    approachDuration: 16.0,
     initialConsequence: 'Inbound to Donor Gas Giant for atmospheric dismantling',
   },
   {
@@ -312,9 +317,9 @@ const UNIT_BLUEPRINTS: UnitBlueprint[] = [
     departureBehavior: 'Cools crustal conduits and submerges after Ringthroat anchor lock',
     dependencies: ['003_fault_tongue'],
     initialTarget: 'fallenstar_prime',
-    deepSpaceOrigin: { x: 145, y: -70, z: -165 },
-    arrivalStartTime: 18.5,
-    approachDuration: 5.5,
+    deepSpaceOrigin: { x: 265, y: -96, z: -310 },
+    arrivalStartTime: 98.0,
+    approachDuration: 16.0,
     initialConsequence: 'Inbound to Prime deep crust for thermal-tectonic realignment',
   },
   {
@@ -329,9 +334,9 @@ const UNIT_BLUEPRINTS: UnitBlueprint[] = [
     departureBehavior: 'Stabilizes vitrification-compatible atmosphere and ascends to upper stratosphere',
     dependencies: ['008_aerokarst', '012_vortenbray'],
     initialTarget: 'fallenstar_prime',
-    deepSpaceOrigin: { x: -165, y: 60, z: 145 },
-    arrivalStartTime: 19.0,
-    approachDuration: 5.5,
+    deepSpaceOrigin: { x: -305, y: 84, z: 265 },
+    arrivalStartTime: 104.0,
+    approachDuration: 16.0,
     initialConsequence: 'Awaiting Aerokarst gas stream to convert Prime atmosphere',
   },
   {
@@ -346,9 +351,9 @@ const UNIT_BLUEPRINTS: UnitBlueprint[] = [
     departureBehavior: 'Releases oceanic gyre locks once Gorevault completes coastal harvest',
     dependencies: ['009_cloudmaw'],
     initialTarget: 'fallenstar_prime',
-    deepSpaceOrigin: { x: 110, y: -85, z: 175 },
-    arrivalStartTime: 19.5,
-    approachDuration: 5.5,
+    deepSpaceOrigin: { x: 205, y: -115, z: 325 },
+    arrivalStartTime: 108.0,
+    approachDuration: 16.0,
     initialConsequence: 'Inbound to Prime oceanic basins for current restructuring',
   },
   {
@@ -363,9 +368,9 @@ const UNIT_BLUEPRINTS: UnitBlueprint[] = [
     departureBehavior: 'Decommissions surface intake manifolds after Ringthroat final seam',
     dependencies: ['031_nullthorn', '033_helionth'],
     initialTarget: 'fallenstar_prime',
-    deepSpaceOrigin: { x: -95, y: -60, z: -190 },
-    arrivalStartTime: 20.0,
-    approachDuration: 5.0,
+    deepSpaceOrigin: { x: -175, y: -88, z: -345 },
+    arrivalStartTime: 112.0,
+    approachDuration: 14.0,
     initialConsequence: 'Inbound to establish Prime atmospheric & orbital intake hub',
   },
   {
@@ -380,9 +385,9 @@ const UNIT_BLUEPRINTS: UnitBlueprint[] = [
     departureBehavior: 'Seals depleted reservoir vaults after transferring final feedstock mass',
     dependencies: ['031_nullthorn', '012_vortenbray', '043_harborhex'],
     initialTarget: 'fallenstar_prime',
-    deepSpaceOrigin: { x: 185, y: -25, z: 120 },
-    arrivalStartTime: 20.5,
-    approachDuration: 5.0,
+    deepSpaceOrigin: { x: 335, y: -38, z: 225 },
+    arrivalStartTime: 118.0,
+    approachDuration: 14.0,
     initialConsequence: 'Inbound to Prime surface to initiate biological feedstock rendering',
   },
   {
@@ -428,6 +433,8 @@ export function cloneCampaignState(src: DrakkenCampaignState): DrakkenCampaignSt
     bodies[key] = { ...b, position: cloneVec3(b.position) };
   }
   return {
+    starName: src.starName,
+    starPosition: cloneVec3(src.starPosition),
     activeGroup: src.activeGroup,
     bodies,
     units: src.units.map((u) => ({
@@ -441,14 +448,44 @@ export function cloneCampaignState(src: DrakkenCampaignState): DrakkenCampaignSt
   };
 }
 
+function orbitPosition(radius: number, angle: number, yTilt = 0): Vec3 {
+  return {
+    x: Math.cos(angle) * radius,
+    y: Math.sin(angle) * yTilt,
+    z: Math.sin(angle) * radius,
+  };
+}
+
 export function createInitialCampaignState(): DrakkenCampaignState {
   const bodies: Record<SystemBodyId, SystemBodyState> = {
+    inner_rocky_world: {
+      id: 'inner_rocky_world',
+      name: 'Inner Arid Planet (Provisional)',
+      kind: 'rocky_arid',
+      provisionalName: true,
+      orbitRadius: 58,
+      orbitSpeed: 0.032,
+      orbitAngle: 0.7,
+      position: orbitPosition(58, 0.7, 2.5),
+      radius: 6.2,
+      hasOceans: false,
+      hasBloodRing: false,
+      atmosphericMassRatio: 0.25,
+      atmosphereConverted: 0,
+      tectonicScarring: 0,
+      hydrologicalShift: 0,
+      biosphereHarvestedRatio: 0,
+      orbitalDefenseIntegrity: 0.85,
+    },
     fallenstar_prime: {
       id: 'fallenstar_prime',
       name: 'Fallenstar Prime',
       kind: 'terrestrial_inhabited',
       provisionalName: false,
-      position: { x: 0, y: 0, z: 0 },
+      orbitRadius: 105,
+      orbitSpeed: 0.018,
+      orbitAngle: 0.35,
+      position: orbitPosition(105, 0.35, 0),
       radius: 10.0,
       hasOceans: true,
       hasBloodRing: true,
@@ -464,7 +501,10 @@ export function createInitialCampaignState(): DrakkenCampaignState {
       name: 'Donor Gas Giant (Provisional)',
       kind: 'gas_giant_donor',
       provisionalName: true,
-      position: { x: -96, y: 6, z: -58 },
+      orbitRadius: 165,
+      orbitSpeed: 0.011,
+      orbitAngle: 2.45,
+      position: orbitPosition(165, 2.45, 5.0),
       radius: 16.5,
       hasOceans: false,
       hasBloodRing: false,
@@ -480,7 +520,10 @@ export function createInitialCampaignState(): DrakkenCampaignState {
       name: 'Surviving Gas Giant (Provisional)',
       kind: 'gas_giant_surviving',
       provisionalName: true,
-      position: { x: 112, y: -8, z: -92 },
+      orbitRadius: 225,
+      orbitSpeed: 0.0075,
+      orbitAngle: 4.65,
+      position: orbitPosition(225, 4.65, -6.0),
       radius: 15.0,
       hasOceans: false,
       hasBloodRing: false,
@@ -491,28 +534,15 @@ export function createInitialCampaignState(): DrakkenCampaignState {
       biosphereHarvestedRatio: 0,
       orbitalDefenseIntegrity: 0.6,
     },
-    inner_rocky_world: {
-      id: 'inner_rocky_world',
-      name: 'Inner Arid Planet (Provisional)',
-      kind: 'rocky_arid',
-      provisionalName: true,
-      position: { x: 58, y: 4, z: 42 },
-      radius: 6.2,
-      hasOceans: false,
-      hasBloodRing: false,
-      atmosphericMassRatio: 0.25,
-      atmosphereConverted: 0,
-      tectonicScarring: 0,
-      hydrologicalShift: 0,
-      biosphereHarvestedRatio: 0,
-      orbitalDefenseIntegrity: 0.85,
-    },
     outer_cryo_world: {
       id: 'outer_cryo_world',
       name: 'Outer Cryo World & Moons (Provisional)',
       kind: 'cryo_moons',
       provisionalName: true,
-      position: { x: -64, y: -5, z: 106 },
+      orbitRadius: 285,
+      orbitSpeed: 0.005,
+      orbitAngle: 5.5,
+      position: orbitPosition(285, 5.5, 4.0),
       radius: 7.4,
       hasOceans: false,
       hasBloodRing: false,
@@ -555,6 +585,8 @@ export function createInitialCampaignState(): DrakkenCampaignState {
   });
 
   return {
+    starName: 'The Unfallen Star',
+    starPosition: { x: 0, y: 0, z: 0 },
     activeGroup: 1,
     bodies,
     units,
@@ -611,12 +643,28 @@ export function stepCampaignState(
   const rocky = state.bodies.inner_rocky_world;
   const cryo = state.bodies.outer_cryo_world;
 
-  // Determine highest active arrival group
-  if (timeElapsed >= 17.5) {
+  // Advance heliocentric orbits around The Unfallen Star at (0, 0, 0)
+  for (const body of [rocky, prime, donor, surviving, cryo]) {
+    body.orbitAngle = (body.orbitAngle + body.orbitSpeed * dt) % (Math.PI * 2);
+    const yTilt =
+      body.id === 'donor_gas_giant'
+        ? 5.0
+        : body.id === 'surviving_gas_giant'
+          ? -6.0
+          : body.id === 'inner_rocky_world'
+            ? 2.5
+            : body.id === 'outer_cryo_world'
+              ? 4.0
+              : 0;
+    body.position = orbitPosition(body.orbitRadius, body.orbitAngle, yTilt);
+  }
+
+  // Determine highest active arrival group (paced arrival)
+  if (timeElapsed >= 92.0) {
     state.activeGroup = 4;
-  } else if (timeElapsed >= 14.0) {
+  } else if (timeElapsed >= 70.0) {
     state.activeGroup = 3;
-  } else if (timeElapsed >= 9.0) {
+  } else if (timeElapsed >= 38.0) {
     state.activeGroup = 2;
   } else {
     state.activeGroup = 1;
@@ -634,9 +682,9 @@ export function stepCampaignState(
       const nx = Math.cos(worldAngle);
       const nz = Math.sin(worldAngle);
       unit.position = {
-        x: nx * 13.5,
-        y: 0.4,
-        z: nz * 13.5,
+        x: prime.position.x + nx * 13.5,
+        y: prime.position.y + 0.4,
+        z: prime.position.z + nz * 13.5,
       };
       unit.heading = { x: nx, y: 0, z: nz };
       unit.approachProgress = 1;
@@ -758,7 +806,7 @@ export function stepCampaignState(
 
       case '003_fault_tongue': {
         // Alternates between Inner Rocky World and Fallenstar Prime
-        const onPrime = timeElapsed > 26;
+        const onPrime = timeElapsed > 64;
         unit.targetBodyId = onPrime ? 'fallenstar_prime' : 'inner_rocky_world';
         const body = state.bodies[unit.targetBodyId];
         const ang = timeElapsed * 0.32 + 2.7;
@@ -774,7 +822,7 @@ export function stepCampaignState(
 
       case '009_cloudmaw': {
         // Distributes weather transformation across Surviving Gas Giant and Prime
-        const onPrime = timeElapsed > 24;
+        const onPrime = timeElapsed > 74;
         unit.targetBodyId = onPrime ? 'fallenstar_prime' : 'surviving_gas_giant';
         const body = state.bodies[unit.targetBodyId];
         const ang = timeElapsed * 0.36 + 4.4;
@@ -802,8 +850,8 @@ export function stepCampaignState(
           'outer_cryo_world',
           'donor_gas_giant',
         ];
-        const legDuration = 12.0;
-        const cyclePos = Math.max(0, timeElapsed - 21.0) / legDuration;
+        const legDuration = 14.0;
+        const cyclePos = Math.max(0, timeElapsed - 90.0) / legDuration;
         const legIdx = Math.floor(cyclePos) % route.length;
         const nextIdx = (legIdx + 1) % route.length;
         const legT = cyclePos - Math.floor(cyclePos);
@@ -841,7 +889,7 @@ export function stepCampaignState(
 
         // Disrupts orbital defenses & incorporates acquired wreckage armor
         toBody.orbitalDefenseIntegrity = Math.max(0, toBody.orbitalDefenseIntegrity - 0.035 * dt);
-        const targetArmor = Math.min(24, Math.floor((timeElapsed - 21.0) * 0.45));
+        const targetArmor = Math.min(24, Math.max(1, Math.floor((timeElapsed - 88.0) * 0.4)));
         unit.wreckageArmorCount = Math.max(unit.wreckageArmorCount ?? 0, targetArmor);
         unit.operationProgress = clamp01(1 - prime.orbitalDefenseIntegrity);
         unit.environmentalConsequence = `Mobile orbital engagement (${fromBody.name} → ${toBody.name}); ${unit.wreckageArmorCount} wreckage plates grafted`;
@@ -855,9 +903,9 @@ export function stepCampaignState(
         unit.heading = normalizeVec3({ x: -Math.sin(ang), y: 0, z: Math.cos(ang) });
         unit.position = { x: donor.position.x + off.x, y: donor.position.y + off.y, z: donor.position.z + off.z };
 
-        if (donor.atmosphericMassRatio > 0.18 && ringCompletionRatio < 0.99) {
+        if (donor.atmosphericMassRatio > 0.18) {
           aerokarstActive = true;
-          const drain = 0.014 * dt;
+          const drain = 0.022 * dt;
           donor.atmosphericMassRatio = Math.max(0.18, donor.atmosphericMassRatio - drain);
           state.gasTransfer.active = true;
           state.gasTransfer.rate = 1.0;
@@ -929,7 +977,7 @@ export function stepCampaignState(
         const off = computeOrbitOffset(prime.radius, 1.14, ang, 1.6);
         unit.heading = normalizeVec3({ x: Math.cos(ang), y: 0, z: Math.sin(ang) });
         unit.position = { x: prime.position.x + off.x, y: prime.position.y + off.y, z: prime.position.z + off.z };
-        unit.operationProgress = clamp01((timeElapsed - 25.0) / 30);
+        unit.operationProgress = clamp01((timeElapsed - 126.0) / 30);
         unit.activityState = ringCompletionRatio > 0.98 ? 'departing' : 'transferring';
         unit.environmentalConsequence = 'Provisional intake/transfer hub routing gas & biomass feedstock';
         break;

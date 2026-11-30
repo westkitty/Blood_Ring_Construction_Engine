@@ -1,5 +1,19 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DrakkenStrainId, DrakkenUnitState } from '../sim/forceComposition';
+
+const sharedGltfLoader = new GLTFLoader();
+
+const AUTHORED_GLB_CONFIG: Partial<Record<DrakkenStrainId, { path: string; targetSize: number }>> = {
+  '001_magma_pleuron': { path: './models/drakken/001_magma_pleuron.glb', targetSize: 5.2 },
+  '003_fault_tongue': { path: './models/drakken/003_fault_tongue.glb', targetSize: 5.8 },
+  '005_tremorhound': { path: './models/drakken/005_tremorhound.glb', targetSize: 3.6 },
+  '008_aerokarst': { path: './models/drakken/008_aerokarst.glb', targetSize: 6.4 },
+  '009_cloudmaw': { path: './models/drakken/009_cloudmaw.glb', targetSize: 6.2 },
+  '012_vortenbray': { path: './models/drakken/012_vortenbray.glb', targetSize: 6.0 },
+  '032_lyriboris': { path: './models/drakken/032_lyriboris.glb', targetSize: 5.4 },
+  '044_gorevault': { path: './models/drakken/044_gorevault.glb', targetSize: 6.8 },
+};
 
 export interface DrakkenVisualHandle {
   strainId: DrakkenStrainId;
@@ -630,37 +644,105 @@ function buildRingthroatProxy(): DrakkenVisualHandle {
   };
 }
 
+function attachAuthoredGlbIfAvailable(
+  handle: DrakkenVisualHandle,
+  strainId: DrakkenStrainId,
+): DrakkenVisualHandle {
+  const cfg = AUTHORED_GLB_CONFIG[strainId];
+  if (!cfg) return handle;
+
+  const placeholderChildren = [...handle.group.children];
+  sharedGltfLoader.load(
+    cfg.path,
+    (gltf) => {
+      const model = gltf.scene;
+      const box = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const scale = cfg.targetSize / maxDim;
+      model.scale.setScalar(scale);
+
+      const scaledBox = new THREE.Box3().setFromObject(model);
+      const center = new THREE.Vector3();
+      scaledBox.getCenter(center);
+      model.position.sub(center);
+
+      model.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          obj.userData = { kind: 'drakken', strainId };
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const m of mats) {
+            if (m && 'envMapIntensity' in m) {
+              (m as THREE.MeshStandardMaterial).envMapIntensity = 0.06;
+            }
+          }
+        }
+      });
+
+      for (const child of placeholderChildren) {
+        child.visible = false;
+      }
+      handle.group.add(model);
+    },
+    undefined,
+    (err) => {
+      console.warn(`Fallback to procedural topology for ${strainId}:`, err);
+    },
+  );
+  return handle;
+}
+
 export function createDrakkenMesh(strainId: DrakkenStrainId): DrakkenVisualHandle {
+  let handle: DrakkenVisualHandle;
   switch (strainId) {
     case '005_tremorhound':
-      return buildTremorhound();
+      handle = buildTremorhound();
+      break;
     case '007_quarrymind':
-      return buildQuarrymind();
+      handle = buildQuarrymind();
+      break;
     case '032_lyriboris':
-      return buildLyriboris();
+      handle = buildLyriboris();
+      break;
     case '033_helionth':
-      return buildHelionth();
+      handle = buildHelionth();
+      break;
     case '012_vortenbray':
-      return buildVortenbray();
+      handle = buildVortenbray();
+      break;
     case '003_fault_tongue':
-      return buildFaultTongue();
+      handle = buildFaultTongue();
+      break;
     case '009_cloudmaw':
-      return buildCloudmaw();
+      handle = buildCloudmaw();
+      break;
     case '031_nullthorn':
-      return buildNullthorn();
+      handle = buildNullthorn();
+      break;
     case '008_aerokarst':
-      return buildAerokarst();
+      handle = buildAerokarst();
+      break;
     case '001_magma_pleuron':
-      return buildMagmaPleuron();
+      handle = buildMagmaPleuron();
+      break;
     case '010_atmantid':
-      return buildAtmantid();
+      handle = buildAtmantid();
+      break;
     case '024_currenthalo':
-      return buildCurrenthalo();
+      handle = buildCurrenthalo();
+      break;
     case '043_harborhex':
-      return buildHarborhex();
+      handle = buildHarborhex();
+      break;
     case '044_gorevault':
-      return buildGorevault();
+      handle = buildGorevault();
+      break;
     case '029_ringthroat':
-      return buildRingthroatProxy();
+      handle = buildRingthroatProxy();
+      break;
   }
+  return attachAuthoredGlbIfAvailable(handle, strainId);
 }

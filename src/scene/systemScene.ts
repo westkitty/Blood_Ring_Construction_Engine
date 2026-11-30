@@ -5,6 +5,7 @@ import {
   SystemBodyId,
 } from '../sim/forceComposition';
 import { createDrakkenMesh, DrakkenVisualHandle } from './drakkenMeshes';
+import { createStarGlowTexture } from './textures';
 
 function createBandedGasTexture(
   palette: [string, string, string, string],
@@ -81,8 +82,65 @@ export class SystemScene {
   private readonly gasStreamParticles: THREE.Points;
   private readonly gasCurve: THREE.QuadraticBezierCurve3;
   private readonly particlePhases: Float32Array;
+  private readonly unfallenStarCoronaInner: THREE.Sprite;
+  private readonly unfallenStarCoronaOuter: THREE.Sprite;
 
   constructor() {
+    // 0. THE UNFALLEN STAR at heliocentric center (0, 0, 0)
+    const starCore = new THREE.Mesh(
+      new THREE.SphereGeometry(18, 36, 28),
+      new THREE.MeshBasicMaterial({ color: 0xfff6dc }),
+    );
+    this.group.add(starCore);
+
+    const glowTex = createStarGlowTexture();
+    this.unfallenStarCoronaInner = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0xffebb8,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.unfallenStarCoronaInner.scale.set(92, 92, 1);
+    this.group.add(this.unfallenStarCoronaInner);
+
+    this.unfallenStarCoronaOuter = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0xff9f45,
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.unfallenStarCoronaOuter.scale.set(175, 175, 1);
+    this.group.add(this.unfallenStarCoronaOuter);
+
+    const solarPoint = new THREE.PointLight(0xfff4e0, 2.8, 0, 0);
+    solarPoint.position.set(0, 0, 0);
+    this.group.add(solarPoint);
+
+    // Subtle orbital path rings for all 5 planets around The Unfallen Star
+    const orbitRadii = [58, 105, 165, 225, 285];
+    for (let i = 0; i < orbitRadii.length; i++) {
+      const r = orbitRadii[i];
+      const pts: THREE.Vector3[] = [];
+      for (let k = 0; k < 128; k++) {
+        const a = (k / 128) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+      }
+      const orbitGeo = new THREE.BufferGeometry().setFromPoints(pts);
+      const orbitMat = new THREE.LineBasicMaterial({
+        color: i === 1 ? 0xb83842 : 0x5c7290,
+        transparent: true,
+        opacity: i === 1 ? 0.24 : 0.13,
+        depthWrite: false,
+      });
+      this.group.add(new THREE.LineLoop(orbitGeo, orbitMat));
+    }
     // 1. Donor Gas Giant
     const donorTex = createBandedGasTexture(['#4a3324', '#8e6442', '#c79767', '#352216'], 1.2);
     const donorMesh = new THREE.Mesh(
@@ -233,40 +291,71 @@ export class SystemScene {
   }
 
   public update(campaign: DrakkenCampaignState, simTime: number, dt: number): void {
-    // Rotate distant system bodies & shrink Donor Gas Giant as mass is dismantled
+    // Subtle corona pulse on The Unfallen Star
+    const pulse = 1 + Math.sin(simTime * 0.9) * 0.03;
+    this.unfallenStarCoronaInner.scale.set(92 * pulse, 92 * pulse, 1);
+    this.unfallenStarCoronaOuter.scale.set(175 * (2 - pulse), 175 * (2 - pulse), 1);
+
+    // Update orbiting positions & axial spins for all non-Prime system bodies
     const donor = campaign.bodies.donor_gas_giant;
     const donorMesh = this.bodyMeshes.get('donor_gas_giant');
     if (donorMesh) {
+      donorMesh.position.set(donor.position.x, donor.position.y, donor.position.z);
       const scale = 0.58 + 0.42 * donor.atmosphericMassRatio;
       donorMesh.scale.setScalar(scale);
       donorMesh.rotation.y = simTime * 0.03;
     }
 
+    const surv = campaign.bodies.surviving_gas_giant;
     const survMesh = this.bodyMeshes.get('surviving_gas_giant');
-    if (survMesh) survMesh.rotation.y = simTime * 0.025;
+    if (survMesh) {
+      survMesh.position.set(surv.position.x, surv.position.y, surv.position.z);
+      survMesh.rotation.y = simTime * 0.025;
+    }
 
+    const rocky = campaign.bodies.inner_rocky_world;
     const rockyMesh = this.bodyMeshes.get('inner_rocky_world');
-    if (rockyMesh) rockyMesh.rotation.y = simTime * 0.04;
+    if (rockyMesh) {
+      rockyMesh.position.set(rocky.position.x, rocky.position.y, rocky.position.z);
+      rockyMesh.rotation.y = simTime * 0.04;
+    }
 
+    const cryo = campaign.bodies.outer_cryo_world;
     const cryoMesh = this.bodyMeshes.get('outer_cryo_world');
     if (cryoMesh) {
+      cryoMesh.position.set(cryo.position.x, cryo.position.y, cryo.position.z);
       cryoMesh.rotation.y = simTime * 0.02;
-      const cp = campaign.bodies.outer_cryo_world.position;
       this.cryoMoons.forEach((m, idx) => {
         const ang = simTime * (0.18 + idx * 0.11) + idx * 2.1;
         const r = 12.5 + idx * 5.0;
-        m.position.set(cp.x + Math.cos(ang) * r, cp.y + (idx === 0 ? 1.5 : -2.0), cp.z + Math.sin(ang) * r);
+        m.position.set(
+          cryo.position.x + Math.cos(ang) * r,
+          cryo.position.y + (idx === 0 ? 1.5 : -2.0),
+          cryo.position.z + Math.sin(ang) * r,
+        );
       });
     }
 
-    // Update Donor Gas Giant -> Prime gas transfer stream
+    // Update Donor Gas Giant -> orbiting Fallenstar Prime gas transfer stream
+    const prime = campaign.bodies.fallenstar_prime;
     const activeRate = campaign.gasTransfer.active ? campaign.gasTransfer.rate : 0;
-    (this.gasStreamTube.material as THREE.MeshBasicMaterial).opacity = activeRate * 0.14;
-    (this.gasStreamParticles.material as THREE.PointsMaterial).opacity = activeRate * 0.72;
+    (this.gasStreamTube.material as THREE.MeshBasicMaterial).opacity = activeRate * 0.16;
+    (this.gasStreamParticles.material as THREE.PointsMaterial).opacity = activeRate * 0.78;
     this.gasStreamTube.visible = activeRate > 0.01;
     this.gasStreamParticles.visible = activeRate > 0.01;
 
     if (activeRate > 0.01) {
+      this.gasCurve.v0.set(donor.position.x, donor.position.y, donor.position.z);
+      this.gasCurve.v1.set(
+        (donor.position.x + prime.position.x) * 0.5,
+        (donor.position.y + prime.position.y) * 0.5 + 22,
+        (donor.position.z + prime.position.z) * 0.5,
+      );
+      this.gasCurve.v2.set(prime.position.x, prime.position.y + 1.2, prime.position.z);
+
+      this.gasStreamTube.geometry.dispose();
+      this.gasStreamTube.geometry = new THREE.TubeGeometry(this.gasCurve, 44, 0.95, 8, false);
+
       const attr = this.gasStreamParticles.geometry.getAttribute('position') as THREE.BufferAttribute;
       const tmp = new THREE.Vector3();
       for (let i = 0; i < this.particlePhases.length; i++) {

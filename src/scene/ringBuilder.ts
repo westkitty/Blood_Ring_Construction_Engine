@@ -32,10 +32,19 @@ export class BloodRingBuilder {
   private readonly highlightMesh: THREE.Mesh;
 
   private readonly textures: RingTextureSet;
+  private readonly sunDirUniform = { value: new THREE.Vector3(1, 0, 0) };
+  private readonly primePosUniform = { value: new THREE.Vector3(0, 0, 0) };
+
+  public setSunAndPrime(sunDir: THREE.Vector3, primePos: THREE.Vector3): void {
+    this.sunDirUniform.value.copy(sunDir).normalize();
+    this.primePosUniform.value.copy(primePos);
+  }
 
   constructor(textures: RingTextureSet, sunDir: THREE.Vector3) {
     this.textures = textures;
-    const sunDirNorm = sunDir.clone().normalize();
+    this.sunDirUniform.value.copy(sunDir).normalize();
+    const sharedSunUniform = this.sunDirUniform;
+    const sharedPrimePosUniform = this.primePosUniform;
 
     // Shared opaque dense oxblood-obsidian core material suspended inside the clearish red ice
     this.innerCoreMat = new THREE.MeshStandardMaterial({
@@ -75,9 +84,10 @@ export class BloodRingBuilder {
         emissiveIntensity: 0,
       });
 
-      mat.customProgramCacheKey = () => 'blood-ring-ice-v4';
+      mat.customProgramCacheKey = () => 'blood-ring-ice-v5';
       mat.onBeforeCompile = (shader) => {
-        shader.uniforms.uSunDir = { value: sunDirNorm };
+        shader.uniforms.uSunDir = sharedSunUniform;
+        shader.uniforms.uPrimePos = sharedPrimePosUniform;
         shader.uniforms.uPlanetRadius = { value: PLANET_RADIUS };
 
         shader.vertexShader = shader.vertexShader
@@ -97,6 +107,7 @@ export class BloodRingBuilder {
             '#include <common>',
             `#include <common>
              uniform vec3 uSunDir;
+             uniform vec3 uPrimePos;
              uniform float uPlanetRadius;
              varying vec3 vRingWorldPos;`,
           )
@@ -104,8 +115,9 @@ export class BloodRingBuilder {
             '#include <opaque_fragment>',
             `#include <opaque_fragment>
              vec3 brSunD = normalize(uSunDir);
-             float brProj = dot(vRingWorldPos, brSunD);
-             vec3 brPerp = vRingWorldPos - brSunD * brProj;
+             vec3 brRelPos = vRingWorldPos - uPrimePos;
+             float brProj = dot(brRelPos, brSunD);
+             vec3 brPerp = brRelPos - brSunD * brProj;
              float brUmbra = (brProj < 0.0) ? smoothstep(uPlanetRadius * 0.93, uPlanetRadius * 1.05, length(brPerp)) : 1.0;
              vec3 brViewD = normalize(cameraPosition - vRingWorldPos);
              float brNdotV = abs(dot(normalize(vNormal), brViewD));
