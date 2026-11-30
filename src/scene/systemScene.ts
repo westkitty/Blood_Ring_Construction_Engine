@@ -1,0 +1,310 @@
+import * as THREE from 'three';
+import {
+  DrakkenCampaignState,
+  DrakkenStrainId,
+  SystemBodyId,
+} from '../sim/forceComposition';
+import { createDrakkenMesh, DrakkenVisualHandle } from './drakkenMeshes';
+
+function createBandedGasTexture(
+  palette: [string, string, string, string],
+  seed: number,
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0.0, palette[0]);
+  grad.addColorStop(0.28, palette[1]);
+  grad.addColorStop(0.52, palette[2]);
+  grad.addColorStop(0.76, palette[1]);
+  grad.addColorStop(1.0, palette[3]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 256);
+
+  for (let y = 0; y < 256; y += 3) {
+    const wave = Math.sin(y * 0.14 + seed) * 0.5 + 0.5;
+    ctx.fillStyle = `rgba(255, 240, 220, ${0.03 + wave * 0.08})`;
+    ctx.fillRect(0, y, 512, 2);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  return tex;
+}
+
+function createRockyTexture(baseHex: string, scarHex: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 512, 256);
+
+  for (let i = 0; i < 42; i++) {
+    const x = (i * 73) % 512;
+    const y = (i * 41) % 256;
+    const r = 6 + (i % 14);
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.08)';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = scarHex;
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 10; i++) {
+    ctx.beginPath();
+    ctx.moveTo((i * 53) % 512, 20 + i * 18);
+    ctx.lineTo(((i * 53 + 95) % 512), 45 + i * 16);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  return tex;
+}
+
+export class SystemScene {
+  public readonly group = new THREE.Group();
+
+  private readonly bodyMeshes = new Map<SystemBodyId, THREE.Mesh>();
+  private readonly cryoMoons: THREE.Mesh[] = [];
+  private readonly drakkenHandles = new Map<DrakkenStrainId, DrakkenVisualHandle>();
+  private readonly raycastTargets: THREE.Object3D[] = [];
+
+  private readonly gasStreamTube: THREE.Mesh;
+  private readonly gasStreamParticles: THREE.Points;
+  private readonly gasCurve: THREE.QuadraticBezierCurve3;
+  private readonly particlePhases: Float32Array;
+
+  constructor() {
+    // 1. Donor Gas Giant
+    const donorTex = createBandedGasTexture(['#4a3324', '#8e6442', '#c79767', '#352216'], 1.2);
+    const donorMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(16.5, 40, 28),
+      new THREE.MeshStandardMaterial({
+        map: donorTex,
+        roughness: 0.85,
+        metalness: 0.04,
+        envMapIntensity: 0.0,
+      }),
+    );
+    donorMesh.position.set(-96, 6, -58);
+    donorMesh.userData = { kind: 'body', bodyId: 'donor_gas_giant' as SystemBodyId };
+    this.group.add(donorMesh);
+    this.bodyMeshes.set('donor_gas_giant', donorMesh);
+    this.raycastTargets.push(donorMesh);
+
+    // 2. Surviving Gas Giant
+    const survTex = createBandedGasTexture(['#2b3e54', '#507292', '#89adc9', '#1e2c3d'], 3.7);
+    const survMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(15.0, 40, 28),
+      new THREE.MeshStandardMaterial({
+        map: survTex,
+        roughness: 0.84,
+        metalness: 0.04,
+        envMapIntensity: 0.0,
+      }),
+    );
+    survMesh.position.set(112, -8, -92);
+    survMesh.userData = { kind: 'body', bodyId: 'surviving_gas_giant' as SystemBodyId };
+    this.group.add(survMesh);
+    this.bodyMeshes.set('surviving_gas_giant', survMesh);
+    this.raycastTargets.push(survMesh);
+
+    // 3. Inner Arid Rocky World
+    const rockyTex = createRockyTexture('#6c4e3d', '#ff6428');
+    const rockyMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(6.2, 32, 24),
+      new THREE.MeshStandardMaterial({
+        map: rockyTex,
+        roughness: 0.92,
+        metalness: 0.06,
+        envMapIntensity: 0.0,
+      }),
+    );
+    rockyMesh.position.set(58, 4, 42);
+    rockyMesh.userData = { kind: 'body', bodyId: 'inner_rocky_world' as SystemBodyId };
+    this.group.add(rockyMesh);
+    this.bodyMeshes.set('inner_rocky_world', rockyMesh);
+    this.raycastTargets.push(rockyMesh);
+
+    // 4. Outer Cryo World + 2 Moons
+    const cryoTex = createRockyTexture('#768899', '#5bc4ff');
+    const cryoMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(7.4, 32, 24),
+      new THREE.MeshStandardMaterial({
+        map: cryoTex,
+        roughness: 0.65,
+        metalness: 0.08,
+        envMapIntensity: 0.0,
+      }),
+    );
+    cryoMesh.position.set(-64, -5, 106);
+    cryoMesh.userData = { kind: 'body', bodyId: 'outer_cryo_world' as SystemBodyId };
+    this.group.add(cryoMesh);
+    this.bodyMeshes.set('outer_cryo_world', cryoMesh);
+    this.raycastTargets.push(cryoMesh);
+
+    for (let m = 0; m < 2; m++) {
+      const moon = new THREE.Mesh(
+        new THREE.SphereGeometry(1.35 - m * 0.35, 16, 12),
+        new THREE.MeshStandardMaterial({
+          color: m === 0 ? 0x9aa6b2 : 0x7b8591,
+          roughness: 0.88,
+          envMapIntensity: 0.0,
+        }),
+      );
+      this.group.add(moon);
+      this.cryoMoons.push(moon);
+    }
+
+    // Gas transfer plume from Donor Gas Giant (-96, 6, -58) to Fallenstar Prime (0, 0, 0)
+    this.gasCurve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(-96, 6, -58),
+      new THREE.Vector3(-42, 18, -14),
+      new THREE.Vector3(-6, 1.5, -2),
+    );
+    const tubeGeo = new THREE.TubeGeometry(this.gasCurve, 48, 0.95, 8, false);
+    const tubeMat = new THREE.MeshBasicMaterial({
+      color: 0x62b4d8,
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.gasStreamTube = new THREE.Mesh(tubeGeo, tubeMat);
+    this.group.add(this.gasStreamTube);
+
+    const pCount = 120;
+    const pPositions = new Float32Array(pCount * 3);
+    this.particlePhases = new Float32Array(pCount);
+    for (let i = 0; i < pCount; i++) {
+      this.particlePhases[i] = i / pCount;
+    }
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+    const pMat = new THREE.PointsMaterial({
+      color: 0x8be2ff,
+      size: 1.4,
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.gasStreamParticles = new THREE.Points(pGeo, pMat);
+    this.group.add(this.gasStreamParticles);
+
+    // Pre-instantiate all 15 Drakken strain visual handles
+    const allIds: DrakkenStrainId[] = [
+      '005_tremorhound',
+      '007_quarrymind',
+      '032_lyriboris',
+      '033_helionth',
+      '012_vortenbray',
+      '003_fault_tongue',
+      '009_cloudmaw',
+      '031_nullthorn',
+      '008_aerokarst',
+      '001_magma_pleuron',
+      '010_atmantid',
+      '024_currenthalo',
+      '043_harborhex',
+      '044_gorevault',
+      '029_ringthroat',
+    ];
+    for (const id of allIds) {
+      const handle = createDrakkenMesh(id);
+      this.group.add(handle.group);
+      this.drakkenHandles.set(id, handle);
+      if (id !== '029_ringthroat') {
+        this.raycastTargets.push(handle.hitMesh);
+      }
+    }
+  }
+
+  public getRaycastTargets(): THREE.Object3D[] {
+    return this.raycastTargets;
+  }
+
+  public update(campaign: DrakkenCampaignState, simTime: number, dt: number): void {
+    // Rotate distant system bodies & shrink Donor Gas Giant as mass is dismantled
+    const donor = campaign.bodies.donor_gas_giant;
+    const donorMesh = this.bodyMeshes.get('donor_gas_giant');
+    if (donorMesh) {
+      const scale = 0.58 + 0.42 * donor.atmosphericMassRatio;
+      donorMesh.scale.setScalar(scale);
+      donorMesh.rotation.y = simTime * 0.03;
+    }
+
+    const survMesh = this.bodyMeshes.get('surviving_gas_giant');
+    if (survMesh) survMesh.rotation.y = simTime * 0.025;
+
+    const rockyMesh = this.bodyMeshes.get('inner_rocky_world');
+    if (rockyMesh) rockyMesh.rotation.y = simTime * 0.04;
+
+    const cryoMesh = this.bodyMeshes.get('outer_cryo_world');
+    if (cryoMesh) {
+      cryoMesh.rotation.y = simTime * 0.02;
+      const cp = campaign.bodies.outer_cryo_world.position;
+      this.cryoMoons.forEach((m, idx) => {
+        const ang = simTime * (0.18 + idx * 0.11) + idx * 2.1;
+        const r = 12.5 + idx * 5.0;
+        m.position.set(cp.x + Math.cos(ang) * r, cp.y + (idx === 0 ? 1.5 : -2.0), cp.z + Math.sin(ang) * r);
+      });
+    }
+
+    // Update Donor Gas Giant -> Prime gas transfer stream
+    const activeRate = campaign.gasTransfer.active ? campaign.gasTransfer.rate : 0;
+    (this.gasStreamTube.material as THREE.MeshBasicMaterial).opacity = activeRate * 0.14;
+    (this.gasStreamParticles.material as THREE.PointsMaterial).opacity = activeRate * 0.72;
+    this.gasStreamTube.visible = activeRate > 0.01;
+    this.gasStreamParticles.visible = activeRate > 0.01;
+
+    if (activeRate > 0.01) {
+      const attr = this.gasStreamParticles.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const tmp = new THREE.Vector3();
+      for (let i = 0; i < this.particlePhases.length; i++) {
+        this.particlePhases[i] = (this.particlePhases[i] + dt * 0.18) % 1;
+        this.gasCurve.getPoint(this.particlePhases[i], tmp);
+        attr.setXYZ(i, tmp.x, tmp.y, tmp.z);
+      }
+      attr.needsUpdate = true;
+    }
+
+    // Update all 15 Drakken unit transforms & internal animations
+    const targetVec = new THREE.Vector3();
+    for (const unit of campaign.units) {
+      const handle = this.drakkenHandles.get(unit.id);
+      if (!handle) continue;
+
+      handle.group.visible = unit.id !== '029_ringthroat';
+      handle.group.position.set(unit.position.x, unit.position.y, unit.position.z);
+      targetVec.set(
+        unit.position.x + unit.heading.x,
+        unit.position.y + unit.heading.y,
+        unit.position.z + unit.heading.z,
+      );
+      handle.group.lookAt(targetVec);
+      handle.update(unit, simTime, dt);
+    }
+  }
+
+  public dispose(): void {
+    this.group.traverse((obj) => {
+      if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
+        obj.geometry.dispose();
+        if (Array.isArray(obj.material)) {
+          obj.material.forEach((m) => m.dispose());
+        } else {
+          obj.material.dispose();
+        }
+      }
+    });
+  }
+}

@@ -449,6 +449,114 @@ input[type='range'] {
   pointer-events: auto;
 }
 
+/* Telemetry Panel Tabs & Drakken Force Roster */
+.panel-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.panel-tab {
+  min-height: 36px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.panel-tab.active {
+  background: rgba(168, 28, 38, 0.34);
+  border-color: var(--crimson-bright);
+  color: var(--text-primary);
+}
+
+.tab-pane.hidden {
+  display: none;
+}
+
+.force-roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.force-group-header {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--crimson-bright);
+  margin-top: 8px;
+}
+
+.force-row {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.force-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.force-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge-provisional {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(240, 156, 56, 0.2);
+  border: 1px solid rgba(240, 156, 56, 0.55);
+  color: #f6b667;
+}
+
+.btn-focus-unit {
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.force-row-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.force-state {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.force-state.state-active,
+.force-state.state-transferring {
+  color: var(--ok-color);
+}
+
+.force-state.state-approaching_deep_space,
+.force-state.state-transiting {
+  color: #6bc4ff;
+}
+
 .canon-card {
   width: 100%;
   max-width: 66ch;

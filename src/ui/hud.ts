@@ -1,5 +1,6 @@
 import { OrbitalConstructionEngine } from '../sim/engine';
 import { ScenarioId, SEGMENT_COUNT } from '../sim/types';
+import { DrakkenStrainId, SystemBodyId } from '../sim/forceComposition';
 import { CameraMode } from '../scene/cameraState';
 
 export interface HudCallbacks {
@@ -11,6 +12,7 @@ export interface HudCallbacks {
   onChangeCameraMode: (mode: CameraMode) => void;
   onSelectSegment: (index: number) => void;
   onSelectPacket: (packetId: number | null) => void;
+  onSelectDrakken: (strainId: DrakkenStrainId) => void;
   onToggleFeedstockCut: () => void;
   onScrubKeyframe: (index: number) => void;
   onReplayFinalSeam: () => void;
@@ -24,6 +26,22 @@ interface PipelineRowRefs {
 interface GateRowRefs {
   val: HTMLElement;
 }
+
+interface ForceRowRefs {
+  id: DrakkenStrainId;
+  row: HTMLElement;
+  stateBadge: HTMLElement;
+  targetEl: HTMLElement;
+  focusBtn: HTMLButtonElement;
+}
+
+const BODY_SHORT_NAMES: Record<SystemBodyId, string> = {
+  fallenstar_prime: 'Prime',
+  donor_gas_giant: 'Donor Giant',
+  surviving_gas_giant: 'Surviving Giant',
+  inner_rocky_world: 'Inner Rocky',
+  outer_cryo_world: 'Outer Cryo',
+};
 
 const PIPELINE_LABELS = [
   'Prepared Feedstock',
@@ -72,6 +90,15 @@ export class HudController {
   private inspectorArcsVal!: HTMLElement;
   private inspectorTransitVal!: HTMLElement;
 
+  private tabRingBtn!: HTMLButtonElement;
+  private tabForceBtn!: HTMLButtonElement;
+  private ringTabBody!: HTMLElement;
+  private forceTabBody!: HTMLElement;
+  private forceGroupVal!: HTMLElement;
+  private forceGasVal!: HTMLElement;
+  private forceSurvivalVal!: HTMLElement;
+  private forceRows: ForceRowRefs[] = [];
+
   private speedButtons: Map<number, HTMLButtonElement> = new Map();
   private cameraButtons: Map<CameraMode, HTMLButtonElement> = new Map();
 
@@ -113,26 +140,46 @@ export class HudController {
               <button id="btn-collapse-panel" type="button" aria-expanded="${!this.isPanelCollapsed}" aria-controls="telemetry-body">${this.isPanelCollapsed ? 'Expand' : 'Collapse'}</button>
             </div>
             <div class="panel-body" id="telemetry-body">
-              <div>
-                <div class="section-title">7-Stage Material Pipeline</div>
-                <div id="pipeline-rows"></div>
-                <div class="mono" id="accounting-label" style="margin-top:6px;"></div>
+              <div class="panel-tabs" role="tablist" aria-label="Telemetry Views">
+                <button id="tab-ring-telemetry" class="panel-tab active" type="button" role="tab" aria-selected="true">Ring Telemetry</button>
+                <button id="tab-drakken-force" class="panel-tab" type="button" role="tab" aria-selected="false">Drakken Force (15)</button>
               </div>
 
-              <div>
-                <div class="section-title">Completion Gate (Strict)</div>
-                <div id="gates-list"></div>
-              </div>
-
-              <div>
-                <div class="section-title">Segment &amp; Arc Inspector</div>
-                <div class="inspector-actions">
-                  <button id="btn-prev-arc" type="button">&lt; Prev Arc</button>
-                  <button id="btn-next-arc" type="button">Next Arc &gt;</button>
-                  <button id="btn-next-packet" type="button">Next Packet</button>
-                  <button id="btn-cut-feed" type="button" aria-pressed="false">Cut Feedstock</button>
+              <div id="ring-tab-body" class="tab-pane">
+                <div>
+                  <div class="section-title">7-Stage Material Pipeline</div>
+                  <div id="pipeline-rows"></div>
+                  <div class="mono" id="accounting-label" style="margin-top:6px;"></div>
                 </div>
-                <div id="inspector-details"></div>
+
+                <div>
+                  <div class="section-title">Completion Gate (Strict)</div>
+                  <div id="gates-list"></div>
+                </div>
+
+                <div>
+                  <div class="section-title">Segment &amp; Arc Inspector</div>
+                  <div class="inspector-actions">
+                    <button id="btn-prev-arc" type="button">&lt; Prev Arc</button>
+                    <button id="btn-next-arc" type="button">Next Arc &gt;</button>
+                    <button id="btn-next-packet" type="button">Next Packet</button>
+                    <button id="btn-cut-feed" type="button" aria-pressed="false">Cut Feedstock</button>
+                  </div>
+                  <div id="inspector-details"></div>
+                </div>
+              </div>
+
+              <div id="force-tab-body" class="tab-pane hidden">
+                <div>
+                  <div class="section-title">Campaign Telemetry</div>
+                  <div class="gate-row"><span>Arrival Phase</span><span class="mono" id="force-group-val">Group 1</span></div>
+                  <div class="gate-row"><span>Donor Gas Giant</span><span class="mono" id="force-gas-val">100%</span></div>
+                  <div class="gate-row"><span>Prime Biosphere</span><span class="mono" id="force-survival-val">100.0%</span></div>
+                </div>
+                <div>
+                  <div class="section-title">15-Strain Force Roster</div>
+                  <div id="force-roster-list" class="force-roster-list"></div>
+                </div>
               </div>
             </div>
           </aside>
@@ -162,6 +209,7 @@ export class HudController {
 
           <div class="dock-row">
             <div class="cam-tablist" id="camera-btn-group" role="tablist" aria-label="Camera Views">
+              <button class="cam-btn" type="button" role="tab" aria-selected="false" data-mode="system">0 System View</button>
               <button class="cam-btn active" type="button" role="tab" aria-selected="true" data-mode="overview">1 Overview</button>
               <button class="cam-btn" type="button" role="tab" aria-selected="false" data-mode="equatorial">2 Equatorial</button>
               <button class="cam-btn" type="button" role="tab" aria-selected="false" data-mode="follow_packet">3 Follow Packet</button>
@@ -169,7 +217,7 @@ export class HudController {
               <button class="cam-btn" type="button" role="tab" aria-selected="false" data-mode="sectional">5 Sectional View</button>
               <button class="cam-btn" type="button" role="tab" aria-selected="false" data-mode="final_seam">6 Final Seam</button>
             </div>
-            <div class="dock-hint">Click segment or packet in 3D · Space: Play/Pause · H: Toggle HUD</div>
+            <div class="dock-hint">Click Drakken, planet, segment or packet · 0–6: Views · Space: Play/Pause · H: HUD</div>
           </div>
         </nav>
       </div>
@@ -180,17 +228,18 @@ export class HudController {
             <h2 id="canon-title">Canon &amp; Reconstruction Assumptions</h2>
             <button id="btn-close-canon" type="button">Close</button>
           </div>
-          <h3>Verified Canonical Facts (Starsilk Compendium)</h3>
+          <h3>Verified Canonical Facts (Drakken Lineage &amp; Starsilk Dossier)</h3>
           <ul>
-            <li><strong>Blood Rings:</strong> Drakken-made vitrified biospheric atrocity-structures from the Blood Eclipse War; Fallenstar Prime receives one Blood Ring.</li>
-            <li><strong>Pipeline Roles:</strong> Gorevault gathers, renders, and stores usable feedstock; Ringthroat lifts vitrification slurry through the atmosphere in red-black streams, braids biomass into orbit, and applies compression and spin alignment.</li>
-            <li><strong>Physical Material:</strong> Opaque crimson glass-state composite with dense dark core mass, suspended ash belts, clot-veins, fused fractures, and stabilization ribs—not an energy halo, asteroid belt, Saturn ring, or uniform torus. No portals or Drakken Starsilk are used.</li>
+            <li><strong>15-Strain Force Roster:</strong> Group 1 (<code>005 Tremorhound</code>, <code>007 Quarrymind</code>, <code>032 Lyriboris</code>, <code>033 Helionth</code>), Group 2 (<code>012 Vortenbray</code>, <code>003 Fault-Tongue</code>, <code>009 Cloudmaw</code>), Group 3 (<code>031 Nullthorn</code>), Group 4 (<code>008 Aerokarst</code>, <code>001 Magma Pleuron</code>, <code>010 Atmantid</code>, <code>024 CurrentHalo</code>, <code>043 Harborhex</code> [provisional selection], <code>044 Gorevault</code>, <code>029 Ringthroat</code>).</li>
+            <li><strong>Archival Exclusion:</strong> <code>086 GALE-LORD</code> is an unapproved archival alternative and is NOT used; <code>008 AEROKARST</code> handles Donor Gas Giant dismantling.</li>
+            <li><strong>Hard Canon Constraints:</strong> All Group 1 scouts physically approach from deep space (no Hookshot/instant entry). <code>031 Nullthorn</code> is mobile across planetary engagements, does NOT construct the Blood Ring, and does NOT destroy the host star. No Starsilk weaponization. Only Fallenstar Prime receives a Blood Ring.</li>
+            <li><strong>Biospheric Harvest:</strong> <code>044 Gorevault</code> harvests ~99.5% of Prime's biosphere (~0.5% surviving), supplying feedstock to surface-anchored <code>029 Ringthroat</code>.</li>
           </ul>
-          <h3>Unverified Reconstruction &amp; Demonstration Assumptions</h3>
+          <h3>Provisional &amp; Project-Specific Interpretations</h3>
           <ul>
-            <li><strong>72 Angular Segments (5° each):</strong> Abstract discretization chosen to model mass inventory, coverage, continuity, integrity, and cooling per orbital sector.</li>
-            <li><strong>Surface-Anchored Ringthroat &amp; Rotational Drawing (Seam 0 ↔ 1):</strong> Ringthroat is anchored on Fallenstar Prime's surface over Gorevault and rotates with the planet, extending its distended neck into orbit and vomiting slurry behind it until the planet's faster rotation brings Ringthroat back around to rejoin segment 0.</li>
-            <li><strong>Quantitative Thresholds &amp; Rates:</strong> Feed rates, packet masses (14–22 units), angular velocities, and completion thresholds (85% inventory, 95% coverage, 90% continuity, 85% integrity, 80% cooling, 72/72 seams) are demonstration parameters, not canonical scientific measurements.</li>
+            <li><strong>043 HARBORHEX (Provisional):</strong> Selected as a documented provisional infrastructure strain for this project; not published as new canon.</li>
+            <li><strong>Project Role Assignments:</strong> <code>033 Helionth</code> scout transport (interpretation of housing other strains), <code>031 Nullthorn</code> Titan scale in this force, <code>008 Aerokarst</code> full gas-giant dismantling extension, and <code>001 Magma Pleuron</code> deep geological adjustment.</li>
+            <li><strong>Provisional System Ordering &amp; Metrics:</strong> The 5-body system layout (Fallenstar Prime, Donor Gas Giant, Surviving Gas Giant, Inner Arid Planet, Outer Cryo World &amp; Moons), 72 angular segments, and quantitative rates are demonstration parameters.</li>
           </ul>
         </div>
       </div>
@@ -261,6 +310,18 @@ export class HudController {
     [, this.inspectorCoolVal] = makeInspectorRow('Surface / Core Cool');
     [, this.inspectorArcsVal] = makeInspectorRow('Incomplete Arcs');
     [, this.inspectorTransitVal] = makeInspectorRow('Transit');
+
+    // Drakken Force Roster tab refs
+    this.tabRingBtn = this.root.querySelector('#tab-ring-telemetry')!;
+    this.tabForceBtn = this.root.querySelector('#tab-drakken-force')!;
+    this.ringTabBody = this.root.querySelector('#ring-tab-body')!;
+    this.forceTabBody = this.root.querySelector('#force-tab-body')!;
+    this.forceGroupVal = this.root.querySelector('#force-group-val')!;
+    this.forceGasVal = this.root.querySelector('#force-gas-val')!;
+    this.forceSurvivalVal = this.root.querySelector('#force-survival-val')!;
+
+    this.tabRingBtn.addEventListener('click', () => this.switchTelemetryTab('ring'));
+    this.tabForceBtn.addEventListener('click', () => this.switchTelemetryTab('force'));
 
     // Event listeners
     this.scenarioSelect.addEventListener('change', () => {
@@ -370,6 +431,83 @@ export class HudController {
     const next = pkts[(idx + 1) % pkts.length];
     this.callbacks.onSelectPacket(next.id);
     this.callbacks.onChangeCameraMode('follow_packet');
+  }
+
+  private switchTelemetryTab(tab: 'ring' | 'force'): void {
+    const isRing = tab === 'ring';
+    this.tabRingBtn.classList.toggle('active', isRing);
+    this.tabRingBtn.setAttribute('aria-selected', String(isRing));
+    this.tabForceBtn.classList.toggle('active', !isRing);
+    this.tabForceBtn.setAttribute('aria-selected', String(!isRing));
+    this.ringTabBody.classList.toggle('hidden', !isRing);
+    this.forceTabBody.classList.toggle('hidden', isRing);
+  }
+
+  private ensureForceRowsBuilt(engine: OrbitalConstructionEngine): void {
+    if (this.forceRows.length > 0) return;
+    const container = this.root.querySelector('#force-roster-list')!;
+    let lastGroup = 0;
+
+    for (const unit of engine.campaign.units) {
+      if (unit.arrivalGroup !== lastGroup) {
+        lastGroup = unit.arrivalGroup;
+        const grpHeader = document.createElement('div');
+        grpHeader.className = 'force-group-header';
+        const titles: Record<number, string> = {
+          1: 'Group 1 · Reconnaissance',
+          2: 'Group 2 · Principal Invasion',
+          3: 'Group 3 · Orbital Titan',
+          4: 'Group 4 · Specialists',
+        };
+        grpHeader.textContent = titles[lastGroup] ?? `Group ${lastGroup}`;
+        container.appendChild(grpHeader);
+      }
+
+      const row = document.createElement('div');
+      row.className = 'force-row';
+
+      const top = document.createElement('div');
+      top.className = 'force-row-top';
+
+      const title = document.createElement('span');
+      title.className = 'force-name';
+      title.textContent = `${unit.code} ${unit.name}`;
+      if (unit.catalogStatus === 'provisional') {
+        const prov = document.createElement('span');
+        prov.className = 'badge-provisional';
+        prov.textContent = 'PROV';
+        title.appendChild(prov);
+      }
+
+      const focusBtn = document.createElement('button');
+      focusBtn.type = 'button';
+      focusBtn.className = 'btn-focus-unit';
+      focusBtn.textContent = 'Focus';
+      focusBtn.addEventListener('click', () => this.callbacks.onSelectDrakken(unit.id));
+
+      top.append(title, focusBtn);
+
+      const meta = document.createElement('div');
+      meta.className = 'force-row-meta';
+
+      const stateBadge = document.createElement('span');
+      stateBadge.className = 'force-state';
+
+      const targetEl = document.createElement('span');
+      targetEl.className = 'mono';
+
+      meta.append(stateBadge, targetEl);
+      row.append(top, meta);
+      container.appendChild(row);
+
+      this.forceRows.push({
+        id: unit.id,
+        row,
+        stateBadge,
+        targetEl,
+        focusBtn,
+      });
+    }
   }
 
   public clearScrubLock(): void {
@@ -498,5 +636,23 @@ export class HudController {
     this.inspectorCoolVal.textContent = `${(seg.surfaceCooling * 100).toFixed(0)}% / ${(seg.coreCooling * 100).toFixed(0)}%`;
     this.inspectorArcsVal.textContent = String(status.incompleteArcCount);
     this.inspectorTransitVal.textContent = pktText;
+
+    // Update Drakken Force Roster (cached DOM nodes)
+    this.ensureForceRowsBuilt(engine);
+    const camp = engine.campaign;
+    this.forceGroupVal.textContent = `Group ${camp.activeGroup} / 4`;
+    const donorPct = (camp.bodies.donor_gas_giant.atmosphericMassRatio * 100).toFixed(0);
+    this.forceGasVal.textContent = `${donorPct}%${camp.gasTransfer.active ? ' (STREAMING)' : ''}`;
+    const survPct = ((1 - camp.bodies.fallenstar_prime.biosphereHarvestedRatio) * 100).toFixed(2);
+    this.forceSurvivalVal.textContent = `${survPct}% surviving`;
+
+    for (let i = 0; i < camp.units.length; i++) {
+      const unit = camp.units[i];
+      const refs = this.forceRows[i];
+      if (!refs) continue;
+      refs.stateBadge.textContent = unit.activityState.replace(/_/g, ' ');
+      refs.stateBadge.className = `force-state state-${unit.activityState}`;
+      refs.targetEl.textContent = BODY_SHORT_NAMES[unit.targetBodyId];
+    }
   }
 }

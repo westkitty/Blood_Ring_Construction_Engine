@@ -16,6 +16,12 @@ import {
   SegmentState,
 } from './types';
 import { createMulberry32, fbm1D } from './prng';
+import {
+  DrakkenCampaignState,
+  cloneCampaignState,
+  createInitialCampaignState,
+  stepCampaignState,
+} from './forceComposition';
 
 const MAX_SUBSTEP = 0.05;
 const KEYFRAME_INTERVAL = 1.5;
@@ -41,6 +47,7 @@ function cloneSnapshot(snap: EngineSnapshot): EngineSnapshot {
     ...snap,
     packets: snap.packets.map((p) => ({ ...p })),
     segments: snap.segments.map(cloneSegment),
+    campaign: cloneCampaignState(snap.campaign),
   };
 }
 
@@ -59,6 +66,7 @@ export class OrbitalConstructionEngine {
 
   public segments: SegmentState[] = [];
   public packets: MaterialPacket[] = [];
+  public campaign: DrakkenCampaignState = createInitialCampaignState();
 
   private nextPacketId = 1;
   private launchCooldown = 0;
@@ -139,6 +147,8 @@ export class OrbitalConstructionEngine {
     this.preparedFeedstock = totalTargetMass * feedstockMultiplier;
     this.initialTotalMass = this.preparedFeedstock;
 
+    this.campaign = createInitialCampaignState();
+
     this.keyframes = [];
     this.lastKeyframeTime = -Infinity;
     this.recordKeyframe(true);
@@ -156,6 +166,26 @@ export class OrbitalConstructionEngine {
       this.stepInternal(sub);
       remaining -= sub;
     }
+
+    // Advance 15-strain multi-body Drakken Force Composition campaign
+    let closedSeams = 0;
+    for (const seg of this.segments) {
+      if (seg.seamRightClosed) closedSeams++;
+    }
+    const ringCompletionRatio = closedSeams / SEGMENT_COUNT;
+    const preparedRatio =
+      this.initialTotalMass > 0 ? this.preparedFeedstock / this.initialTotalMass : 0;
+
+    stepCampaignState(
+      this.campaign,
+      dt,
+      this.timeElapsed,
+      ringCompletionRatio,
+      preparedRatio,
+      this.packets.length,
+      this.planetRotationAngle,
+    );
+
     if (this.timeElapsed - this.lastKeyframeTime >= KEYFRAME_INTERVAL) {
       this.recordKeyframe(false);
     }
@@ -539,6 +569,7 @@ export class OrbitalConstructionEngine {
       nextPacketId: this.nextPacketId,
       packets: this.packets,
       segments: this.segments,
+      campaign: this.campaign,
     });
   }
 
@@ -556,6 +587,7 @@ export class OrbitalConstructionEngine {
     this.nextPacketId = copy.nextPacketId;
     this.packets = copy.packets;
     this.segments = copy.segments;
+    this.campaign = copy.campaign;
   }
 
   private recordKeyframe(force: boolean): void {

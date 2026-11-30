@@ -1,3 +1,5 @@
+import type { DrakkenCampaignState } from './forceComposition';
+
 /**
  * Pure simulation types and canonical/demonstration constants.
  * Strictly independent of Three.js and DOM APIs.
@@ -140,4 +142,5 @@ export interface EngineSnapshot {
   nextPacketId: number;
   packets: MaterialPacket[];
   segments: SegmentState[];
+  campaign: DrakkenCampaignState;
 }

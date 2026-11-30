@@ -19,8 +19,8 @@ const hudHost = document.createElement('div');
 appEl.appendChild(hudHost);
 
 const engine = new OrbitalConstructionEngine('standard', 303);
-// Advance slightly so initial view shows stationary Ringthroat vomiting slurry into the drawn orbital arc
-engine.step(12.0);
+// Advance so Blood Ring extrusion and multi-group Drakken campaign are immediately observable
+engine.step(26.0);
 
 let isPlaying = true;
 let simSpeed = 1;
@@ -42,6 +42,24 @@ const scene = new OrbitalScene(canvasHost, {
     scene.setFollowedPacketId(pktId);
     cameraMode = 'follow_packet';
     scene.setCameraMode('follow_packet');
+  },
+  onSelectDrakken: (strainId) => {
+    if (strainId === '029_ringthroat') {
+      cameraMode = 'follow_packet';
+      scene.setCameraMode('follow_packet');
+    } else {
+      cameraMode = 'track_drakken';
+      scene.setTrackedTarget({ kind: 'drakken', id: strainId });
+    }
+  },
+  onSelectBody: (bodyId) => {
+    if (bodyId === 'fallenstar_prime') {
+      cameraMode = 'overview';
+      scene.setCameraMode('overview');
+    } else {
+      cameraMode = 'track_drakken';
+      scene.setTrackedTarget({ kind: 'body', id: bodyId });
+    }
   },
 });
 
@@ -86,6 +104,15 @@ const hud = new HudController(hudHost, {
     selectedPacketId = pktId;
     scene.setFollowedPacketId(pktId);
   },
+  onSelectDrakken: (strainId) => {
+    if (strainId === '029_ringthroat') {
+      cameraMode = 'follow_packet';
+      scene.setCameraMode('follow_packet');
+    } else {
+      cameraMode = 'track_drakken';
+      scene.setTrackedTarget({ kind: 'drakken', id: strainId });
+    }
+  },
   onToggleFeedstockCut: () => {
     engine.setFeedstockCut(!engine.feedstockCut);
   },
@@ -109,6 +136,9 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     isPlaying = !isPlaying;
     if (isPlaying) hud.clearScrubLock();
+  } else if (e.key === '0') {
+    cameraMode = 'system';
+    scene.setCameraMode('system');
   } else if (e.key === '1') {
     cameraMode = 'overview';
     scene.setCameraMode('overview');

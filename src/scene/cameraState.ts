@@ -7,12 +7,14 @@ import {
 } from '../sim/types';
 
 export type CameraMode =
+  | 'system'
   | 'overview'
   | 'equatorial'
   | 'follow_packet'
   | 'inspect_arc'
   | 'sectional'
-  | 'final_seam';
+  | 'final_seam'
+  | 'track_drakken';
 
 export interface Vec3 {
   x: number;
@@ -31,6 +33,8 @@ export interface CameraStateInput {
   ringRotationAngle: number;
   selectedSegmentIndex: number;
   followedPacket: MaterialPacket | null;
+  trackedPosition?: Vec3 | null;
+  trackedRadius?: number;
 }
 
 /**
@@ -87,9 +91,42 @@ export function computePacketWorldPosition(
 }
 
 export function computeCameraTargetPose(input: CameraStateInput): CameraTargetPose {
-  const { mode, planetRotationAngle, ringRotationAngle, selectedSegmentIndex, followedPacket } = input;
+  const {
+    mode,
+    planetRotationAngle,
+    ringRotationAngle,
+    selectedSegmentIndex,
+    followedPacket,
+    trackedPosition,
+    trackedRadius,
+  } = input;
 
   switch (mode) {
+    case 'system': {
+      return {
+        position: { x: 25, y: 125, z: 225 },
+        lookAt: { x: -5, y: 0, z: 5 },
+      };
+    }
+
+    case 'track_drakken': {
+      if (trackedPosition) {
+        const dist = Math.max(9.0, (trackedRadius ?? 3.5) * 3.4);
+        return {
+          position: {
+            x: trackedPosition.x + dist * 0.72,
+            y: trackedPosition.y + dist * 0.42,
+            z: trackedPosition.z + dist * 0.72,
+          },
+          lookAt: trackedPosition,
+        };
+      }
+      return {
+        position: { x: 8, y: 15, z: 46 },
+        lookAt: { x: 0, y: 0, z: 0 },
+      };
+    }
+
     case 'overview': {
       return {
         position: { x: 8, y: 15, z: 46 },

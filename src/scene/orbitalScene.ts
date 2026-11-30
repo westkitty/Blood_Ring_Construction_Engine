@@ -16,10 +16,14 @@ import {
 } from './textures';
 import { BloodRingBuilder } from './ringBuilder';
 import { ExtrusionSystem } from './extrusionSystem';
+import { SystemScene } from './systemScene';
+import { DrakkenStrainId, SystemBodyId } from '../sim/forceComposition';
 
 export interface SceneSelectionCallbacks {
   onSelectSegment: (segmentIndex: number) => void;
   onSelectPacket: (packetId: number) => void;
+  onSelectDrakken?: (strainId: DrakkenStrainId) => void;
+  onSelectBody?: (bodyId: SystemBodyId) => void;
 }
 
 const SUN_DIR = new THREE.Vector3(48, 9, -18).normalize();
@@ -42,6 +46,7 @@ export class OrbitalScene {
   private readonly moonMesh: THREE.Mesh;
   private readonly ringBuilder: BloodRingBuilder;
   private readonly extrusionSystem: ExtrusionSystem;
+  private readonly systemScene: SystemScene;
 
   private readonly ringShadowData = new Uint8Array(SEGMENT_COUNT * 4);
   private readonly ringShadowMaskTex: THREE.DataTexture;
@@ -60,6 +65,7 @@ export class OrbitalScene {
   private cameraMode: CameraMode = 'overview';
   private selectedSegmentIndex = 6;
   private followedPacketId: number | null = null;
+  private trackedTarget: { kind: 'drakken'; id: DrakkenStrainId } | { kind: 'body'; id: SystemBodyId } | null = null;
   private userOverrodeOrbit = false;
   private transitionAlpha = 1;
 
@@ -90,16 +96,16 @@ export class OrbitalScene {
     this.scene.environment = this.envRenderTarget.texture;
 
     const aspect = w / h;
-    this.camera = new THREE.PerspectiveCamera(44, aspect, 0.2, 600);
+    this.camera = new THREE.PerspectiveCamera(44, aspect, 0.2, 1400);
     this.camera.position.set(8, 15, 46);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
     this.controls.minDistance = 2.4;
-    this.controls.maxDistance = 110;
+    this.controls.maxDistance = 420;
     this.controls.addEventListener('start', () => {
-      if (this.cameraMode === 'overview' || this.cameraMode === 'equatorial') {
+      if (this.cameraMode === 'overview' || this.cameraMode === 'equatorial' || this.cameraMode === 'system') {
         this.userOverrodeOrbit = true;
       }
     });
@@ -138,7 +144,7 @@ export class OrbitalScene {
     this.scene.add(ambient);
 
     // Subtle Milky Way sky dome, circular starfield, & Distant Host Star
-    const skyGeo = new THREE.SphereGeometry(420, 32, 24);
+    const skyGeo = new THREE.SphereGeometry(900, 32, 24);
     const skyMat = new THREE.MeshBasicMaterial({
       map: createNebulaBackdropTexture(),
       side: THREE.BackSide,
@@ -492,6 +498,9 @@ export class OrbitalScene {
     this.scene.add(this.extrusionSystem.planetAnchorGroup);
     this.scene.add(this.extrusionSystem.worldGroup);
 
+    this.systemScene = new SystemScene();
+    this.scene.add(this.systemScene.group);
+
     this.renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
     this.renderer.domElement.addEventListener('pointerup', this.onPointerUp);
     window.addEventListener('resize', this.onResize);
@@ -522,7 +531,7 @@ export class OrbitalScene {
   }
 
   private addDistantHostStar(): void {
-    const starPos = SUN_DIR.clone().multiplyScalar(210);
+    const starPos = SUN_DIR.clone().multiplyScalar(340);
     const starCore = new THREE.Mesh(
       new THREE.SphereGeometry(6.5, 24, 24),
       new THREE.MeshBasicMaterial({ color: 0xfff8e8 }),
@@ -577,7 +586,7 @@ export class OrbitalScene {
       const theta = u * 2 * Math.PI;
       const bandBias = i < count * 0.4 ? (v - 0.5) * 0.42 : Math.acos(2 * v - 1) - Math.PI / 2;
       const phi = Math.PI / 2 + bandBias;
-      const rad = 160 + next() * 190;
+      const rad = 360 + next() * 340;
 
       positions[i * 3] = rad * Math.sin(phi) * Math.cos(theta);
       positions[i * 3 + 1] = rad * Math.cos(phi);
@@ -655,6 +664,17 @@ export class OrbitalScene {
     this.followedPacketId = packetId;
   }
 
+  public setTrackedTarget(
+    target: { kind: 'drakken'; id: DrakkenStrainId } | { kind: 'body'; id: SystemBodyId } | null,
+  ): void {
+    this.trackedTarget = target;
+    if (target) {
+      this.cameraMode = 'track_drakken';
+      this.userOverrodeOrbit = false;
+      this.transitionAlpha = 0;
+    }
+  }
+
   public update(engine: OrbitalConstructionEngine, realDeltaSeconds: number): void {
     // Independent dual rotation + multi-layer weather parallax
     this.planetGroup.rotation.y = engine.planetRotationAngle;
@@ -677,20 +697,11 @@ export class OrbitalScene {
     this.ringShadowMaskTex.needsUpdate = true;
     this.ringShadowUniforms.uRingRotation.value = engine.ringRotationAngle;
 
-    // Night-side city lights extinguish progressively as planetary matter is lifted
-    const acc = engine.getMaterialAccounting();
-    let totalTargetMass = 0;
-    for (const seg of engine.segments) {
-      totalTargetMass += seg.targetMass;
-    }
-    const extractedMass =
-      acc.atmosphericTransit +
-      acc.looseOrbitalMaterial +
-      acc.shapedArcMaterial +
-      acc.connectedBand +
-      acc.stabilizedBloodRing;
-    const extractedRatio = Math.max(0, Math.min(1, extractedMass / Math.max(1, totalTargetMass)));
-    this.cityLightsMat.uniforms.uSurvivalRatio.value = Math.max(0, Math.min(1, 1.0 - extractedRatio));
+    // Night-side city lights extinguish progressively as Gorevault harvests ~99.5% of Prime's biosphere (~0.5% surviving)
+    const harvestedRatio = engine.campaign.bodies.fallenstar_prime.biosphereHarvestedRatio;
+    this.cityLightsMat.uniforms.uSurvivalRatio.value = Math.max(0.005, Math.min(1, 1.0 - harvestedRatio));
+
+    this.systemScene.update(engine.campaign, engine.timeElapsed, realDeltaSeconds);
 
     // Distant orbiting moon
     const moonAngle = engine.timeElapsed * 0.018 + 0.9;
@@ -731,12 +742,32 @@ export class OrbitalScene {
     }
 
     if (!this.userOverrodeOrbit) {
+      let trackedPosition: { x: number; y: number; z: number } | null = null;
+      let trackedRadius = 3.5;
+      if (this.cameraMode === 'track_drakken' && this.trackedTarget) {
+        if (this.trackedTarget.kind === 'drakken') {
+          const u = engine.campaign.units.find((x) => x.id === this.trackedTarget?.id);
+          if (u) {
+            trackedPosition = u.position;
+            trackedRadius = u.id === '031_nullthorn' ? 11.0 : u.id === '044_gorevault' ? 5.5 : 3.5;
+          }
+        } else {
+          const b = engine.campaign.bodies[this.trackedTarget.id];
+          if (b) {
+            trackedPosition = b.position;
+            trackedRadius = b.radius * 1.4;
+          }
+        }
+      }
+
       const pose = computeCameraTargetPose({
         mode: this.cameraMode,
         planetRotationAngle: engine.planetRotationAngle,
         ringRotationAngle: engine.ringRotationAngle,
         selectedSegmentIndex: this.selectedSegmentIndex,
         followedPacket,
+        trackedPosition,
+        trackedRadius,
       });
 
       this.desiredPos.set(pose.position.x, pose.position.y, pose.position.z);
@@ -746,7 +777,8 @@ export class OrbitalScene {
         this.cameraMode === 'follow_packet' ||
         this.cameraMode === 'inspect_arc' ||
         this.cameraMode === 'sectional' ||
-        this.cameraMode === 'final_seam';
+        this.cameraMode === 'final_seam' ||
+        this.cameraMode === 'track_drakken';
 
       if (this.transitionAlpha < 1 || isTracking) {
         const lerpRate = Math.min(1, realDeltaSeconds * 4.5);
@@ -788,6 +820,17 @@ export class OrbitalScene {
       const segIdx = segHits[0].object.userData?.segmentIndex;
       if (typeof segIdx === 'number') {
         this.callbacks.onSelectSegment(segIdx);
+        return;
+      }
+    }
+
+    const sysHits = this.raycaster.intersectObjects(this.systemScene.getRaycastTargets(), false);
+    if (sysHits.length > 0) {
+      const ud = sysHits[0].object.userData;
+      if (ud?.kind === 'drakken' && ud.strainId && this.callbacks.onSelectDrakken) {
+        this.callbacks.onSelectDrakken(ud.strainId as DrakkenStrainId);
+      } else if (ud?.kind === 'body' && ud.bodyId && this.callbacks.onSelectBody) {
+        this.callbacks.onSelectBody(ud.bodyId as SystemBodyId);
       }
     }
   };
@@ -810,6 +853,7 @@ export class OrbitalScene {
     this.controls.dispose();
     this.ringBuilder.dispose();
     this.extrusionSystem.dispose();
+    this.systemScene.dispose();
     this.ringShadowMaskTex.dispose();
     this.envRenderTarget.dispose();
     this.composer.dispose();
