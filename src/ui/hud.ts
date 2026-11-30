@@ -239,7 +239,7 @@ export class HudController {
           <ul>
             <li><strong>043 HARBORHEX (Provisional):</strong> Selected as a documented provisional infrastructure strain for this project; not published as new canon.</li>
             <li><strong>Project Role Assignments:</strong> <code>033 Helionth</code> scout transport (interpretation of housing other strains), <code>031 Nullthorn</code> Titan scale in this force, <code>008 Aerokarst</code> full gas-giant dismantling extension, and <code>001 Magma Pleuron</code> deep geological adjustment.</li>
-            <li><strong>The Unfallen Star &amp; Heliocentric System:</strong> The Unfallen Star sits at system center while all 5 planets spin on their axes and orbit the star. Authored Blender GLB models from Google Drive are used for <code>001</code>, <code>003</code>, <code>005</code>, <code>008</code>, <code>009</code>, <code>012</code>, <code>032</code>, and <code>044</code> (with procedural topologies for the remaining 6 strains).</li>
+            <li><strong>The Unfallen Star &amp; Heliocentric System:</strong> The Unfallen Star sits at system center while all 5 planets spin on their axes and orbit the star. All 15 Drakken strains use source-grounded GLB models (9 Blender-exported GLBs from Google Drive plus 6 GLBs built directly from Google Drive solo reference plates and the 105-subject Compendium, with <code>029 Ringthroat</code> mounted on Fallenstar Prime's surface anchor).</li>
             <li><strong>Provisional System Ordering &amp; Metrics:</strong> The 5-body system layout (Fallenstar Prime, Donor Gas Giant, Surviving Gas Giant, Inner Arid Planet, Outer Cryo World &amp; Moons), 72 angular segments, and quantitative rates are demonstration parameters.</li>
           </ul>
         </div>

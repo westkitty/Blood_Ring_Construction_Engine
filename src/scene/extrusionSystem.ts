@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MaterialPacket, PLANET_RADIUS, RINGTHROAT_PLANET_ANGLE, RING_RADIUS } from '../sim/types';
 import { computePacketWorldPosition } from './cameraState';
 import { createSoftParticleTexture } from './textures';
@@ -88,6 +89,45 @@ export class ExtrusionSystem {
     const rootCarapace = new THREE.Mesh(rootGeo, armorMat);
     rootCarapace.position.set(PLANET_RADIUS + 0.35, 0, 0);
     bodyRoot.add(rootCarapace);
+
+    // Mount authored 029_ringthroat.glb anchor engine at Prime's surface caldera
+    const rtLoader = new GLTFLoader();
+    rtLoader.load(
+      './models/drakken/029_ringthroat.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        model.scale.setScalar(4.6 / maxDim);
+        const scaledBox = new THREE.Box3().setFromObject(model);
+        const center = new THREE.Vector3();
+        scaledBox.getCenter(center);
+        model.position.sub(center);
+        model.traverse((obj) => {
+          if (obj instanceof THREE.Mesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            for (const m of mats) {
+              if (m && 'envMapIntensity' in m) {
+                (m as THREE.MeshStandardMaterial).envMapIntensity = 0.08;
+              }
+            }
+          }
+        });
+        const anchorWrap = new THREE.Group();
+        anchorWrap.add(model);
+        anchorWrap.rotation.z = -Math.PI / 2;
+        anchorWrap.position.set(PLANET_RADIUS + 1.15, 0, 0);
+        bodyRoot.add(anchorWrap);
+      },
+      undefined,
+      (err) => {
+        console.warn('029_ringthroat.glb unavailable; retaining procedural anchor:', err);
+      },
+    );
 
     // Fine Gorevault surface feeder conduits emerging from the caldera
     for (let c = 0; c < 3; c++) {

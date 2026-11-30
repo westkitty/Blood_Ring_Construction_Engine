@@ -8,10 +8,16 @@ const AUTHORED_GLB_CONFIG: Partial<Record<DrakkenStrainId, { path: string; targe
   '001_magma_pleuron': { path: './models/drakken/001_magma_pleuron.glb', targetSize: 5.2 },
   '003_fault_tongue': { path: './models/drakken/003_fault_tongue.glb', targetSize: 5.8 },
   '005_tremorhound': { path: './models/drakken/005_tremorhound.glb', targetSize: 3.6 },
+  '007_quarrymind': { path: './models/drakken/007_quarrymind.glb', targetSize: 5.4 },
   '008_aerokarst': { path: './models/drakken/008_aerokarst.glb', targetSize: 6.4 },
   '009_cloudmaw': { path: './models/drakken/009_cloudmaw.glb', targetSize: 6.2 },
+  '010_atmantid': { path: './models/drakken/010_atmantid.glb', targetSize: 5.6 },
   '012_vortenbray': { path: './models/drakken/012_vortenbray.glb', targetSize: 6.0 },
+  '024_currenthalo': { path: './models/drakken/024_currenthalo.glb', targetSize: 6.2 },
+  '031_nullthorn': { path: './models/drakken/031_nullthorn.glb', targetSize: 22.0 },
   '032_lyriboris': { path: './models/drakken/032_lyriboris.glb', targetSize: 5.4 },
+  '033_helionth': { path: './models/drakken/033_helionth.glb', targetSize: 7.2 },
+  '043_harborhex': { path: './models/drakken/043_harborhex.glb', targetSize: 6.6 },
   '044_gorevault': { path: './models/drakken/044_gorevault.glb', targetSize: 6.8 },
 };
 
