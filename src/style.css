@@ -452,8 +452,19 @@ input[type='range'] {
 /* Telemetry Panel Tabs & Drakken Force Roster */
 .panel-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
+}
+
+.variant-select {
+  width: 100%;
+  margin-top: 2px;
+  padding: 4px 6px;
+  font-size: 11px;
+  background: rgba(12, 16, 24, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 5px;
+  color: var(--text-primary);
 }
 
 .panel-tab {
@@ -553,8 +564,16 @@ input[type='range'] {
 }
 
 .force-state.state-approaching_deep_space,
-.force-state.state-transiting {
+.force-state.state-transiting,
+.force-state.state-intercepting,
+.force-state.state-evacuating {
   color: #6bc4ff;
+}
+
+.force-state.state-damaged,
+.force-state.state-debris,
+.force-state.state-abandoned {
+  color: #f6b667;
 }
 
 .canon-card {

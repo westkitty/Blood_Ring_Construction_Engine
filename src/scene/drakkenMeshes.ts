@@ -1,32 +1,32 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DrakkenStrainId, DrakkenUnitState } from '../sim/forceComposition';
+import {
+  DrakkenAssetEntry,
+  DrakkenAttachmentSlot,
+  getAssetById,
+  getDefaultAssetForStrain,
+} from './drakkenRegistry';
+import { DrakkenAnimator } from './drakkenAnimator';
 
 const sharedGltfLoader = new GLTFLoader();
 
-const AUTHORED_GLB_CONFIG: Partial<Record<DrakkenStrainId, { path: string; targetSize: number }>> = {
-  '001_magma_pleuron': { path: './models/drakken/001_magma_pleuron.glb', targetSize: 5.2 },
-  '003_fault_tongue': { path: './models/drakken/003_fault_tongue.glb', targetSize: 5.8 },
-  '005_tremorhound': { path: './models/drakken/005_tremorhound.glb', targetSize: 3.6 },
-  '007_quarrymind': { path: './models/drakken/007_quarrymind.glb', targetSize: 5.4 },
-  '008_aerokarst': { path: './models/drakken/008_aerokarst.glb', targetSize: 6.4 },
-  '009_cloudmaw': { path: './models/drakken/009_cloudmaw.glb', targetSize: 6.2 },
-  '010_atmantid': { path: './models/drakken/010_atmantid.glb', targetSize: 5.6 },
-  '012_vortenbray': { path: './models/drakken/012_vortenbray.glb', targetSize: 6.0 },
-  '024_currenthalo': { path: './models/drakken/024_currenthalo.glb', targetSize: 6.2 },
-  '031_nullthorn': { path: './models/drakken/031_nullthorn.glb', targetSize: 22.0 },
-  '032_lyriboris': { path: './models/drakken/032_lyriboris.glb', targetSize: 5.4 },
-  '033_helionth': { path: './models/drakken/033_helionth.glb', targetSize: 7.2 },
-  '043_harborhex': { path: './models/drakken/043_harborhex.glb', targetSize: 6.6 },
-  '044_gorevault': { path: './models/drakken/044_gorevault.glb', targetSize: 6.8 },
-};
-
 export interface DrakkenVisualHandle {
   strainId: DrakkenStrainId;
+  activeAssetId: string;
+  loadingState: 'loading' | 'ready' | 'fallback';
   group: THREE.Group;
   hitMesh: THREE.Object3D;
   update(unit: DrakkenUnitState, simTime: number, dt: number): void;
+  swapAsset(assetId: string): Promise<void>;
+  getAttachmentWorldPosition(slot: DrakkenAttachmentSlot, out: THREE.Vector3): THREE.Vector3;
+  dispose(): void;
 }
+
+type BaseDrakkenHandle = Omit<
+  DrakkenVisualHandle,
+  'activeAssetId' | 'loadingState' | 'swapAsset' | 'getAttachmentWorldPosition' | 'dispose'
+>;
 
 function makeMat(
   color: number,
@@ -53,7 +53,7 @@ function tagHitMesh(obj: THREE.Object3D, strainId: DrakkenStrainId): THREE.Objec
   return obj;
 }
 
-function buildTremorhound(): DrakkenVisualHandle {
+function buildTremorhound(): BaseDrakkenHandle {
   const group = new THREE.Group();
   const obsidian = makeMat(0x1b2029, 0x050910, 0.1, 0.72, 0.35);
   const cyanGlow = makeMat(0x28c8ff, 0x18aaff, 1.4, 0.2, 0.1);
@@ -116,7 +116,7 @@ function buildTremorhound(): DrakkenVisualHandle {
   };
 }
 
-function buildQuarrymind(): DrakkenVisualHandle {
+function buildQuarrymind(): BaseDrakkenHandle {
   const group = new THREE.Group();
   const stone = makeMat(0x7c756c, 0x181512, 0.08, 0.9, 0.08);
   const droneMat = makeMat(0x9a8fb8, 0x3b3154, 0.45, 0.55, 0.2);
@@ -164,7 +164,7 @@ function buildQuarrymind(): DrakkenVisualHandle {
   };
 }
 
-function buildLyriboris(): DrakkenVisualHandle {
+function buildLyriboris(): BaseDrakkenHandle {
   const group = new THREE.Group();
   const silver = makeMat(0x8899c4, 0x222c4a, 0.3, 0.32, 0.75);
   const gold = makeMat(0xffc95c, 0xaa7418, 0.8, 0.3, 0.7);
@@ -202,7 +202,7 @@ function buildLyriboris(): DrakkenVisualHandle {
   };
 }
 
-function buildHelionth(): DrakkenVisualHandle {
+function buildHelionth(): BaseDrakkenHandle {
   const group = new THREE.Group();
   const mirror = makeMat(0xdce8f8, 0x3b6699, 0.4, 0.12, 0.92);
   const beam = makeMat(0xa8e0ff, 0x62b8ff, 1.1, 0.15, 0.2, 0.75);
@@ -239,7 +239,7 @@ function buildHelionth(): DrakkenVisualHandle {
   };
 }
 
-function buildVortenbray(): DrakkenVisualHandle {
+function buildVortenbray(): BaseDrakkenHandle {
   const group = new THREE.Group();
   const storm = makeMat(0x1f2735, 0x0b1628, 0.2, 0.78, 0.18, 0.88);
   const octCore = makeMat(0x46e0ff, 0x18b4ff, 1.6, 0.15, 0.2);
@@ -278,7 +278,7 @@ function buildVortenbray(): DrakkenVisualHandle {
   };
 }
 
-function buildFaultTongue(): DrakkenVisualHandle {
+function buildFaultTongue(): BaseDrakkenHandle {
   const group = new THREE.Group();
   const steel = makeMat(0x5b6472, 0x101318, 0.1, 0.42, 0.82);
   const barcode = makeMat(0x2ce0ff, 0x12a4d8, 1.2, 0.25, 0.2);
@@ -319,7 +319,7 @@ function buildFaultTongue(): DrakkenVisualHandle {
   };
 }
 
-function buildCloudmaw(): DrakkenVisualHandle {
+function buildCloudmaw(): BaseDrakkenHandle {
   const group = new THREE.Group();
   const cloud = makeMat(0x9aa4b4, 0x1a202c, 0.08, 0.95, 0.0, 0.86);
   const goldEye = makeMat(0xffc84a, 0xff981a, 1.5, 0.2, 0.1);
@@ -352,7 +352,7 @@ function buildCloudmaw(): DrakkenVisualHandle {
   };
 }
 
-function buildNullthorn(): DrakkenVisualHandle {
+function buildNullthorn(): BaseDrakkenHandle {
   const group = new THREE.Group();
   // Colossal skeletal Titan (~4x medium scale)
   const bone = makeMat(0x28252d, 0x0c0910, 0.12, 0.76, 0.45);
@@ -424,7 +424,7 @@ function buildNullthorn(): DrakkenVisualHandle {
   };
 }
 
-function buildAerokarst(): DrakkenVisualHandle {
+function buildAerokarst(): BaseDrakkenHandle {
   const group = new THREE.Group();
   const obsidian = makeMat(0x1b1e26, 0x06070a, 0.1, 0.35, 0.6);
   const gold = makeMat(0xd6a648, 0x6b4810, 0.55, 0.28, 0.85);
@@ -466,7 +466,7 @@ function buildAerokarst(): DrakkenVisualHandle {
   };
 }
 
-function buildMagmaPleuron(): DrakkenVisualHandle {
+function buildMagmaPleuron(): BaseDrakkenHandle {
   const group = new THREE.Group();
   const basalt = makeMat(0x241e1d, 0x100805, 0.1, 0.88, 0.15);
   const magma = makeMat(0xff6b24, 0xff4500, 1.6, 0.25, 0.05);
@@ -497,7 +497,7 @@ function buildMagmaPleuron(): DrakkenVisualHandle {
   };
 }
 
-function buildAtmantid(): DrakkenVisualHandle {
+function buildAtmantid(): BaseDrakkenHandle {
   const group = new THREE.Group();
   const shell = makeMat(0x52889a, 0x164458, 0.45, 0.25, 0.2, 0.72);
   const wingMat = makeMat(0x7be0ff, 0x26b4e8, 0.75, 0.2, 0.1, 0.45);
@@ -541,7 +541,7 @@ function buildAtmantid(): DrakkenVisualHandle {
   };
 }
 
-function buildCurrenthalo(): DrakkenVisualHandle {
+function buildCurrenthalo(): BaseDrakkenHandle {
   const group = new THREE.Group();
   const hydro = makeMat(0x38a8d8, 0x105882, 0.6, 0.18, 0.15, 0.75);
   const rings: THREE.Mesh[] = [];
@@ -566,7 +566,7 @@ function buildCurrenthalo(): DrakkenVisualHandle {
   };
 }
 
-function buildHarborhex(): DrakkenVisualHandle {
+function buildHarborhex(): BaseDrakkenHandle {
   const group = new THREE.Group();
   const hull = makeMat(0x3c464f, 0x0e1318, 0.15, 0.62, 0.65);
   const port = makeMat(0xf09c38, 0xb85810, 0.9, 0.3, 0.4);
@@ -597,7 +597,7 @@ function buildHarborhex(): DrakkenVisualHandle {
   };
 }
 
-function buildGorevault(): DrakkenVisualHandle {
+function buildGorevault(): BaseDrakkenHandle {
   const group = new THREE.Group();
   const basalt = makeMat(0x2c2824, 0x0e0a07, 0.12, 0.92, 0.1);
   const furnace = makeMat(0xe85a1c, 0xc22a08, 1.4, 0.3, 0.1);
@@ -632,7 +632,7 @@ function buildGorevault(): DrakkenVisualHandle {
   };
 }
 
-function buildRingthroatProxy(): DrakkenVisualHandle {
+function buildRingthroatProxy(): BaseDrakkenHandle {
   const group = new THREE.Group();
   const proxy = new THREE.Mesh(
     new THREE.SphereGeometry(0.6, 8, 8),
@@ -650,105 +650,196 @@ function buildRingthroatProxy(): DrakkenVisualHandle {
   };
 }
 
-function attachAuthoredGlbIfAvailable(
-  handle: DrakkenVisualHandle,
+function disposeObjectResources(root: THREE.Object3D): void {
+  const geoms = new Set<THREE.BufferGeometry>();
+  const mats = new Set<THREE.Material>();
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
+      geoms.add(obj.geometry);
+      if (Array.isArray(obj.material)) {
+        obj.material.forEach((m) => mats.add(m));
+      } else if (obj.material) {
+        mats.add(obj.material);
+      }
+    }
+  });
+  geoms.forEach((g) => g.dispose());
+  mats.forEach((m) => m.dispose());
+}
+
+function attachRegistryRuntime(
+  baseHandle: Omit<DrakkenVisualHandle, 'activeAssetId' | 'loadingState' | 'swapAsset' | 'getAttachmentWorldPosition' | 'dispose'>,
   strainId: DrakkenStrainId,
 ): DrakkenVisualHandle {
-  const cfg = AUTHORED_GLB_CONFIG[strainId];
-  if (!cfg) return handle;
+  const defaultEntry = getDefaultAssetForStrain(strainId);
+  let activeEntry: DrakkenAssetEntry = defaultEntry;
+  let currentGlbWrapper: THREE.Group | null = null;
+  let animator = new DrakkenAnimator(defaultEntry.animationProfile);
+  let swapToken = 0;
 
-  const placeholderChildren = [...handle.group.children];
-  sharedGltfLoader.load(
-    cfg.path,
-    (gltf) => {
-      const model = gltf.scene;
-      const box = new THREE.Box3().setFromObject(model);
-      const size = new THREE.Vector3();
-      box.getSize(size);
-      const maxDim = Math.max(size.x, size.y, size.z) || 1;
-      const scale = cfg.targetSize / maxDim;
-      model.scale.setScalar(scale);
+  const placeholderGroup = new THREE.Group();
+  while (baseHandle.group.children.length > 0) {
+    placeholderGroup.add(baseHandle.group.children[0]);
+  }
+  baseHandle.group.add(placeholderGroup);
 
-      const scaledBox = new THREE.Box3().setFromObject(model);
-      const center = new THREE.Vector3();
-      scaledBox.getCenter(center);
-      model.position.sub(center);
+  const handle: DrakkenVisualHandle = {
+    strainId,
+    activeAssetId: defaultEntry.assetId,
+    loadingState: strainId === '029_ringthroat' ? 'ready' : 'loading',
+    group: baseHandle.group,
+    hitMesh: baseHandle.hitMesh,
+    update(unit, simTime, dt) {
+      if (placeholderGroup.visible) {
+        baseHandle.update(unit, simTime, dt);
+      }
+      if (currentGlbWrapper) {
+        animator.update(unit, simTime, dt);
+      }
+    },
+    getAttachmentWorldPosition(slot, out) {
+      const local = activeEntry.attachments[slot];
+      if (local) {
+        out.set(local.x, local.y, local.z);
+      } else {
+        out.set(0, 0, 0);
+      }
+      return handle.group.localToWorld(out);
+    },
+    async swapAsset(assetId: string) {
+      const entry = getAssetById(assetId);
+      if (!entry) return;
+      const myToken = ++swapToken;
+      activeEntry = entry;
+      handle.activeAssetId = entry.assetId;
+      handle.loadingState = 'loading';
 
-      model.traverse((obj) => {
-        if (obj instanceof THREE.Mesh) {
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-          obj.userData = { kind: 'drakken', strainId };
-          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-          for (const m of mats) {
-            if (m && 'envMapIntensity' in m) {
-              (m as THREE.MeshStandardMaterial).envMapIntensity = 0.06;
+      if (strainId === '029_ringthroat') {
+        handle.loadingState = 'ready';
+        return;
+      }
+
+      try {
+        const gltf = await sharedGltfLoader.loadAsync(entry.glbPath);
+        if (myToken !== swapToken) {
+          disposeObjectResources(gltf.scene);
+          return;
+        }
+
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        model.scale.setScalar(entry.targetSize / maxDim);
+
+        const scaledBox = new THREE.Box3().setFromObject(model);
+        const center = new THREE.Vector3();
+        scaledBox.getCenter(center);
+        model.position.sub(center);
+
+        model.traverse((obj) => {
+          if (obj instanceof THREE.Mesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            obj.userData = { kind: 'drakken', strainId, assetId: entry.assetId };
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            for (const m of mats) {
+              if (m && 'envMapIntensity' in m) {
+                (m as THREE.MeshStandardMaterial).envMapIntensity = 0.08;
+              }
             }
           }
-        }
-      });
+        });
 
-      for (const child of placeholderChildren) {
-        child.visible = false;
+        const wrapper = new THREE.Group();
+        wrapper.add(model);
+
+        if (currentGlbWrapper) {
+          handle.group.remove(currentGlbWrapper);
+          disposeObjectResources(currentGlbWrapper);
+        }
+        animator.dispose();
+        animator = new DrakkenAnimator(entry.animationProfile);
+        animator.bindModel(wrapper, gltf.animations);
+
+        currentGlbWrapper = wrapper;
+        placeholderGroup.visible = false;
+        handle.group.add(wrapper);
+        handle.loadingState = 'ready';
+      } catch (err) {
+        if (myToken !== swapToken) return;
+        console.warn(`Fallback to procedural topology for ${entry.assetId}:`, err);
+        placeholderGroup.visible = true;
+        handle.loadingState = 'fallback';
       }
-      handle.group.add(model);
     },
-    undefined,
-    (err) => {
-      console.warn(`Fallback to procedural topology for ${strainId}:`, err);
+    dispose() {
+      swapToken++;
+      animator.dispose();
+      if (currentGlbWrapper) {
+        handle.group.remove(currentGlbWrapper);
+        disposeObjectResources(currentGlbWrapper);
+        currentGlbWrapper = null;
+      }
+      disposeObjectResources(placeholderGroup);
     },
-  );
+  };
+
+  if (strainId !== '029_ringthroat') {
+    void handle.swapAsset(defaultEntry.assetId);
+  }
   return handle;
 }
 
 export function createDrakkenMesh(strainId: DrakkenStrainId): DrakkenVisualHandle {
-  let handle: DrakkenVisualHandle;
+  let base: Omit<DrakkenVisualHandle, 'activeAssetId' | 'loadingState' | 'swapAsset' | 'getAttachmentWorldPosition' | 'dispose'>;
   switch (strainId) {
     case '005_tremorhound':
-      handle = buildTremorhound();
+      base = buildTremorhound();
       break;
     case '007_quarrymind':
-      handle = buildQuarrymind();
+      base = buildQuarrymind();
       break;
     case '032_lyriboris':
-      handle = buildLyriboris();
+      base = buildLyriboris();
       break;
     case '033_helionth':
-      handle = buildHelionth();
+      base = buildHelionth();
       break;
     case '012_vortenbray':
-      handle = buildVortenbray();
+      base = buildVortenbray();
       break;
     case '003_fault_tongue':
-      handle = buildFaultTongue();
+      base = buildFaultTongue();
       break;
     case '009_cloudmaw':
-      handle = buildCloudmaw();
+      base = buildCloudmaw();
       break;
     case '031_nullthorn':
-      handle = buildNullthorn();
+      base = buildNullthorn();
       break;
     case '008_aerokarst':
-      handle = buildAerokarst();
+      base = buildAerokarst();
       break;
     case '001_magma_pleuron':
-      handle = buildMagmaPleuron();
+      base = buildMagmaPleuron();
       break;
     case '010_atmantid':
-      handle = buildAtmantid();
+      base = buildAtmantid();
       break;
     case '024_currenthalo':
-      handle = buildCurrenthalo();
+      base = buildCurrenthalo();
       break;
     case '043_harborhex':
-      handle = buildHarborhex();
+      base = buildHarborhex();
       break;
     case '044_gorevault':
-      handle = buildGorevault();
+      base = buildGorevault();
       break;
     case '029_ringthroat':
-      handle = buildRingthroatProxy();
+      base = buildRingthroatProxy();
       break;
   }
-  return attachAuthoredGlbIfAvailable(handle, strainId);
+  return attachRegistryRuntime(base, strainId);
 }

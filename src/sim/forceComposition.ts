@@ -12,6 +12,12 @@
  * - Only Fallenstar Prime receives a Blood Ring.
  */
 
+import {
+  SpacecraftUnitState,
+  createInitialSpacecraftState,
+  stepSpacecraftState,
+} from './spacecraft';
+
 export type SystemBodyId =
   | 'fallenstar_prime'
   | 'donor_gas_giant'
@@ -120,6 +126,7 @@ export interface DrakkenCampaignState {
   activeGroup: 1 | 2 | 3 | 4;
   bodies: Record<SystemBodyId, SystemBodyState>;
   units: DrakkenUnitState[];
+  fleet: SpacecraftUnitState[];
   gasTransfer: GasTransferStreamState;
   archivalNotes: {
     unapprovedAlternative: string;
@@ -443,6 +450,11 @@ export function cloneCampaignState(src: DrakkenCampaignState): DrakkenCampaignSt
       position: cloneVec3(u.position),
       heading: cloneVec3(u.heading),
     })),
+    fleet: src.fleet.map((f) => ({
+      ...f,
+      position: cloneVec3(f.position),
+      heading: cloneVec3(f.heading),
+    })),
     gasTransfer: { ...src.gasTransfer },
     archivalNotes: { ...src.archivalNotes },
   };
@@ -590,6 +602,7 @@ export function createInitialCampaignState(): DrakkenCampaignState {
     activeGroup: 1,
     bodies,
     units,
+    fleet: createInitialSpacecraftState(bodies),
     gasTransfer: {
       active: false,
       rate: 0,
@@ -1015,4 +1028,6 @@ export function stepCampaignState(
   // Keep Cryo world slightly scarred from Group 1/3 passes without inventing Blood Rings
   cryo.tectonicScarring = Math.min(0.35, cryo.tectonicScarring + 0.003 * dt);
   rocky.tectonicScarring = Math.min(0.85, rocky.tectonicScarring);
+
+  stepSpacecraftState(state.fleet, state.bodies, state.activeGroup, dt, timeElapsed);
 }

@@ -5,30 +5,52 @@ import {
   SystemBodyId,
 } from '../sim/forceComposition';
 import { createDrakkenMesh, DrakkenVisualHandle } from './drakkenMeshes';
+import { DrakkenEffectSystem } from './drakkenEffects';
+import { SpacecraftScene } from './spacecraftScene';
 import { createStarGlowTexture } from './textures';
 
-function createBandedGasTexture(
+function createTurbulentGasTexture(
   palette: [string, string, string, string],
   seed: number,
 ): THREE.CanvasTexture {
+  const w = 1024;
+  const h = 512;
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 256;
+  canvas.width = w;
+  canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
-  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
   grad.addColorStop(0.0, palette[0]);
-  grad.addColorStop(0.28, palette[1]);
-  grad.addColorStop(0.52, palette[2]);
+  grad.addColorStop(0.24, palette[1]);
+  grad.addColorStop(0.5, palette[2]);
   grad.addColorStop(0.76, palette[1]);
   grad.addColorStop(1.0, palette[3]);
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillRect(0, 0, w, h);
 
-  for (let y = 0; y < 256; y += 3) {
-    const wave = Math.sin(y * 0.14 + seed) * 0.5 + 0.5;
-    ctx.fillStyle = `rgba(255, 240, 220, ${0.03 + wave * 0.08})`;
-    ctx.fillRect(0, y, 512, 2);
+  // Turbulent shear bands & eddies
+  for (let y = 0; y < h; y += 2) {
+    const wave = Math.sin(y * 0.09 + seed) * 0.5 + 0.5;
+    const fine = Math.cos(y * 0.31 + seed * 2.1) * 0.5 + 0.5;
+    ctx.fillStyle = `rgba(255, 240, 218, ${0.02 + wave * 0.07 + fine * 0.03})`;
+    ctx.fillRect(0, y, w, 2);
+  }
+
+  // Oval anticyclonic storms
+  for (let i = 0; i < 10; i++) {
+    const sx = ((i * 197 + seed * 83) % (w - 80)) + 40;
+    const sy = ((i * 89 + seed * 41) % (h - 120)) + 60;
+    const rx = 24 + (i % 4) * 14;
+    const ry = 10 + (i % 3) * 6;
+    const stormGrad = ctx.createRadialGradient(sx, sy, 2, sx, sy, rx);
+    stormGrad.addColorStop(0, 'rgba(255, 232, 200, 0.36)');
+    stormGrad.addColorStop(0.55, 'rgba(180, 110, 65, 0.22)');
+    stormGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = stormGrad;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -37,30 +59,56 @@ function createBandedGasTexture(
   return tex;
 }
 
-function createRockyTexture(baseHex: string, scarHex: string): THREE.CanvasTexture {
+function createDetailedRockyTexture(
+  baseHex: string,
+  accentHex: string,
+  scarHex: string,
+  isCryo: boolean,
+): THREE.CanvasTexture {
+  const w = 1024;
+  const h = 512;
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 256;
+  canvas.width = w;
+  canvas.height = h;
   const ctx = canvas.getContext('2d')!;
   ctx.fillStyle = baseHex;
-  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillRect(0, 0, w, h);
 
-  for (let i = 0; i < 42; i++) {
-    const x = (i * 73) % 512;
-    const y = (i * 41) % 256;
-    const r = 6 + (i % 14);
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.08)';
+  // Stratified regolith / ice plains
+  for (let i = 0; i < 160; i++) {
+    const x = (i * 137) % w;
+    const y = (i * 79) % h;
+    const r = 10 + (i % 28);
+    ctx.fillStyle = i % 3 === 0 ? accentHex : i % 2 === 0 ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.08)';
+    ctx.globalAlpha = i % 3 === 0 ? 0.16 : 1.0;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.globalAlpha = 1.0;
 
-  ctx.strokeStyle = scarHex;
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 10; i++) {
+  // Impact craters with rim highlights
+  for (let i = 0; i < 38; i++) {
+    const x = (i * 173 + 31) % w;
+    const y = (i * 103 + 29) % h;
+    const r = 8 + (i % 18);
+    ctx.strokeStyle = isCryo ? 'rgba(210, 240, 255, 0.35)' : 'rgba(255, 210, 175, 0.25)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo((i * 53) % 512, 20 + i * 18);
-    ctx.lineTo(((i * 53 + 95) % 512), 45 + i * 16);
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Tectonic / cryo fractures
+  ctx.strokeStyle = scarHex;
+  ctx.lineWidth = isCryo ? 1.8 : 2.5;
+  for (let i = 0; i < 22; i++) {
+    ctx.beginPath();
+    const sx = (i * 97) % w;
+    const sy = 24 + ((i * 37) % (h - 48));
+    ctx.moveTo(sx, sy);
+    ctx.lineTo((sx + 85) % w, sy + (i % 2 === 0 ? 28 : -24));
+    ctx.lineTo((sx + 150) % w, sy + (i % 2 === 0 ? 14 : -38));
     ctx.stroke();
   }
 
@@ -78,19 +126,84 @@ export class SystemScene {
   private readonly drakkenHandles = new Map<DrakkenStrainId, DrakkenVisualHandle>();
   private readonly raycastTargets: THREE.Object3D[] = [];
 
+  public readonly effects = new DrakkenEffectSystem();
+  public readonly spacecraft = new SpacecraftScene();
+
   private readonly gasStreamTube: THREE.Mesh;
   private readonly gasStreamParticles: THREE.Points;
   private readonly gasCurve: THREE.QuadraticBezierCurve3;
   private readonly particlePhases: Float32Array;
+
+  private readonly starMat: THREE.ShaderMaterial;
   private readonly unfallenStarCoronaInner: THREE.Sprite;
   private readonly unfallenStarCoronaOuter: THREE.Sprite;
+  private readonly donorDepletionUniform = { value: 0.0 };
+  private readonly donorVortexCollar: THREE.Mesh;
+  private readonly rockyScarMat: THREE.MeshBasicMaterial;
 
   constructor() {
-    // 0. THE UNFALLEN STAR at heliocentric center (0, 0, 0)
-    const starCore = new THREE.Mesh(
-      new THREE.SphereGeometry(18, 36, 28),
-      new THREE.MeshBasicMaterial({ color: 0xfff6dc }),
-    );
+    this.group.add(this.effects.group);
+    this.group.add(this.spacecraft.group);
+
+    // 0. THE UNFALLEN STAR at (0, 0, 0) with GLSL Photospheric Granulation & Convection
+    this.starMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+      },
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vPos;
+        varying vec3 vViewDir;
+        void main() {
+          vNormal = normalize(normalMatrix * normal);
+          vPos = position;
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vViewDir = normalize(-mvPos.xyz);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec3 vNormal;
+        varying vec3 vPos;
+        varying vec3 vViewDir;
+
+        float hash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+
+        float noise3(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash31(i), hash31(i + vec3(1,0,0)), f.x),
+                mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
+                mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+            f.z
+          );
+        }
+
+        void main() {
+          vec3 p = normalize(vPos) * 5.2 + vec3(uTime * 0.08, -uTime * 0.05, uTime * 0.06);
+          float n1 = noise3(p);
+          float n2 = noise3(p * 2.3 - vec3(uTime * 0.12));
+          float gran = n1 * 0.65 + n2 * 0.35;
+          float ndotv = clamp(dot(normalize(vNormal), normalize(vViewDir)), 0.0, 1.0);
+          float limb = pow(ndotv, 0.45);
+          vec3 hotCore = vec3(1.0, 0.97, 0.86);
+          vec3 midPhotosphere = vec3(1.0, 0.72, 0.34);
+          vec3 chromoEdge = vec3(0.95, 0.36, 0.12);
+          vec3 col = mix(midPhotosphere, hotCore, smoothstep(0.35, 0.78, gran));
+          col = mix(chromoEdge, col, limb);
+          gl_FragColor = vec4(col * 1.15, 1.0);
+        }
+      `,
+    });
+    const starCore = new THREE.Mesh(new THREE.SphereGeometry(18, 48, 36), this.starMat);
     this.group.add(starCore);
 
     const glowTex = createStarGlowTexture();
@@ -141,27 +254,51 @@ export class SystemScene {
       });
       this.group.add(new THREE.LineLoop(orbitGeo, orbitMat));
     }
-    // 1. Donor Gas Giant
-    const donorTex = createBandedGasTexture(['#4a3324', '#8e6442', '#c79767', '#352216'], 1.2);
-    const donorMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(16.5, 40, 28),
-      new THREE.MeshStandardMaterial({
-        map: donorTex,
-        roughness: 0.85,
-        metalness: 0.04,
-        envMapIntensity: 0.0,
+
+    // 1. Donor Gas Giant (with atmospheric depletion shader & extraction vortex collar)
+    const donorTex = createTurbulentGasTexture(['#4a3324', '#8e6442', '#c79767', '#352216'], 1.2);
+    const donorMat = new THREE.MeshStandardMaterial({
+      map: donorTex,
+      roughness: 0.85,
+      metalness: 0.04,
+      envMapIntensity: 0.0,
+    });
+    donorMat.customProgramCacheKey = () => 'donor-gas-depletion-v1';
+    donorMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uDepletion = this.donorDepletionUniform;
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uDepletion;')
+        .replace(
+          '#include <opaque_fragment>',
+          `#include <opaque_fragment>
+           float bandStrip = smoothstep(0.15, 0.85, abs(vMapUv.y - 0.5) * 2.0);
+           gl_FragColor.rgb *= mix(1.0, 0.42 + 0.35 * (1.0 - bandStrip), uDepletion);`,
+        );
+    };
+    const donorMesh = new THREE.Mesh(new THREE.SphereGeometry(16.5, 48, 36), donorMat);
+    donorMesh.userData = { kind: 'body', bodyId: 'donor_gas_giant' as SystemBodyId };
+
+    this.donorVortexCollar = new THREE.Mesh(
+      new THREE.TorusGeometry(19.5, 1.4, 10, 40),
+      new THREE.MeshBasicMaterial({
+        color: 0x76c8e8,
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
       }),
     );
-    donorMesh.position.set(-96, 6, -58);
-    donorMesh.userData = { kind: 'body', bodyId: 'donor_gas_giant' as SystemBodyId };
+    this.donorVortexCollar.rotation.x = Math.PI / 2;
+    donorMesh.add(this.donorVortexCollar);
+
     this.group.add(donorMesh);
     this.bodyMeshes.set('donor_gas_giant', donorMesh);
     this.raycastTargets.push(donorMesh);
 
-    // 2. Surviving Gas Giant
-    const survTex = createBandedGasTexture(['#2b3e54', '#507292', '#89adc9', '#1e2c3d'], 3.7);
+    // 2. Surviving Gas Giant (coherent, with subtle atmospheric limb)
+    const survTex = createTurbulentGasTexture(['#2b3e54', '#507292', '#89adc9', '#1e2c3d'], 3.7);
     const survMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(15.0, 40, 28),
+      new THREE.SphereGeometry(15.0, 48, 36),
       new THREE.MeshStandardMaterial({
         map: survTex,
         roughness: 0.84,
@@ -169,16 +306,15 @@ export class SystemScene {
         envMapIntensity: 0.0,
       }),
     );
-    survMesh.position.set(112, -8, -92);
     survMesh.userData = { kind: 'body', bodyId: 'surviving_gas_giant' as SystemBodyId };
     this.group.add(survMesh);
     this.bodyMeshes.set('surviving_gas_giant', survMesh);
     this.raycastTargets.push(survMesh);
 
-    // 3. Inner Arid Rocky World
-    const rockyTex = createRockyTexture('#6c4e3d', '#ff6428');
+    // 3. Inner Arid Rocky World (with persistent glowing tectonic scar shell)
+    const rockyTex = createDetailedRockyTexture('#5e4334', '#8f6348', '#d45a28', false);
     const rockyMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(6.2, 32, 24),
+      new THREE.SphereGeometry(6.2, 40, 30),
       new THREE.MeshStandardMaterial({
         map: rockyTex,
         roughness: 0.92,
@@ -186,24 +322,32 @@ export class SystemScene {
         envMapIntensity: 0.0,
       }),
     );
-    rockyMesh.position.set(58, 4, 42);
+    this.rockyScarMat = new THREE.MeshBasicMaterial({
+      color: 0xff5a20,
+      transparent: true,
+      opacity: 0.0,
+      wireframe: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const rockyScarShell = new THREE.Mesh(new THREE.IcosahedronGeometry(6.24, 2), this.rockyScarMat);
+    rockyMesh.add(rockyScarShell);
     rockyMesh.userData = { kind: 'body', bodyId: 'inner_rocky_world' as SystemBodyId };
     this.group.add(rockyMesh);
     this.bodyMeshes.set('inner_rocky_world', rockyMesh);
     this.raycastTargets.push(rockyMesh);
 
     // 4. Outer Cryo World + 2 Moons
-    const cryoTex = createRockyTexture('#768899', '#5bc4ff');
+    const cryoTex = createDetailedRockyTexture('#6b7f92', '#9fb7cb', '#68c8ff', true);
     const cryoMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(7.4, 32, 24),
+      new THREE.SphereGeometry(7.4, 40, 30),
       new THREE.MeshStandardMaterial({
         map: cryoTex,
-        roughness: 0.65,
+        roughness: 0.62,
         metalness: 0.08,
         envMapIntensity: 0.0,
       }),
     );
-    cryoMesh.position.set(-64, -5, 106);
     cryoMesh.userData = { kind: 'body', bodyId: 'outer_cryo_world' as SystemBodyId };
     this.group.add(cryoMesh);
     this.bodyMeshes.set('outer_cryo_world', cryoMesh);
@@ -222,7 +366,7 @@ export class SystemScene {
       this.cryoMoons.push(moon);
     }
 
-    // Gas transfer plume from Donor Gas Giant (-96, 6, -58) to Fallenstar Prime (0, 0, 0)
+    // Gas transfer plume from Donor Gas Giant to Fallenstar Prime
     this.gasCurve = new THREE.QuadraticBezierCurve3(
       new THREE.Vector3(-96, 6, -58),
       new THREE.Vector3(-42, 18, -14),
@@ -286,24 +430,42 @@ export class SystemScene {
     }
   }
 
+  public async swapDrakkenAsset(strainId: DrakkenStrainId, assetId: string): Promise<void> {
+    const handle = this.drakkenHandles.get(strainId);
+    if (!handle) return;
+    await handle.swapAsset(assetId);
+  }
+
+  public getDrakkenAssetStates(): Record<string, { activeAssetId: string; loadingState: string }> {
+    const out: Record<string, { activeAssetId: string; loadingState: string }> = {};
+    this.drakkenHandles.forEach((h, id) => {
+      out[id] = { activeAssetId: h.activeAssetId, loadingState: h.loadingState };
+    });
+    return out;
+  }
+
   public getRaycastTargets(): THREE.Object3D[] {
-    return this.raycastTargets;
+    return [...this.raycastTargets, ...this.spacecraft.getRaycastTargets()];
   }
 
   public update(campaign: DrakkenCampaignState, simTime: number, dt: number): void {
-    // Subtle corona pulse on The Unfallen Star
+    this.starMat.uniforms.uTime.value = simTime;
     const pulse = 1 + Math.sin(simTime * 0.9) * 0.03;
     this.unfallenStarCoronaInner.scale.set(92 * pulse, 92 * pulse, 1);
     this.unfallenStarCoronaOuter.scale.set(175 * (2 - pulse), 175 * (2 - pulse), 1);
 
-    // Update orbiting positions & axial spins for all non-Prime system bodies
+    // Donor Gas Giant: atmospheric depletion shader + swirling vortex collar
     const donor = campaign.bodies.donor_gas_giant;
     const donorMesh = this.bodyMeshes.get('donor_gas_giant');
     if (donorMesh) {
       donorMesh.position.set(donor.position.x, donor.position.y, donor.position.z);
-      const scale = 0.58 + 0.42 * donor.atmosphericMassRatio;
+      const scale = 0.72 + 0.28 * donor.atmosphericMassRatio;
       donorMesh.scale.setScalar(scale);
       donorMesh.rotation.y = simTime * 0.03;
+      this.donorDepletionUniform.value = 1.0 - donor.atmosphericMassRatio;
+      (this.donorVortexCollar.material as THREE.MeshBasicMaterial).opacity =
+        campaign.gasTransfer.active ? 0.28 : 0.0;
+      this.donorVortexCollar.rotation.z = simTime * 0.8;
     }
 
     const surv = campaign.bodies.surviving_gas_giant;
@@ -318,6 +480,7 @@ export class SystemScene {
     if (rockyMesh) {
       rockyMesh.position.set(rocky.position.x, rocky.position.y, rocky.position.z);
       rockyMesh.rotation.y = simTime * 0.04;
+      this.rockyScarMat.opacity = rocky.tectonicScarring * 0.24;
     }
 
     const cryo = campaign.bodies.outer_cryo_world;
@@ -382,11 +545,19 @@ export class SystemScene {
       handle.group.lookAt(targetVec);
       handle.update(unit, simTime, dt);
     }
+
+    // Update strain-specific interaction effects & Starsilk fleet
+    this.effects.update(campaign, this.drakkenHandles, simTime);
+    this.spacecraft.update(campaign, simTime);
   }
 
   public dispose(): void {
+    this.drakkenHandles.forEach((h) => h.dispose());
+    this.drakkenHandles.clear();
+    this.effects.dispose();
+    this.spacecraft.dispose();
     this.group.traverse((obj) => {
-      if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
+      if (obj instanceof THREE.Mesh || obj instanceof THREE.Points || obj instanceof THREE.Line) {
         obj.geometry.dispose();
         if (Array.isArray(obj.material)) {
           obj.material.forEach((m) => m.dispose());

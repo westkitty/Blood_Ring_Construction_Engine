@@ -2,6 +2,11 @@ import { OrbitalConstructionEngine } from '../sim/engine';
 import { ScenarioId, SEGMENT_COUNT } from '../sim/types';
 import { DrakkenStrainId, SystemBodyId } from '../sim/forceComposition';
 import { CameraMode } from '../scene/cameraState';
+import {
+  DRAKKEN_ASSET_REGISTRY,
+  getAssetsForStrain,
+  getLibraryOnlyAssets,
+} from '../scene/drakkenRegistry';
 
 export interface HudCallbacks {
   onTogglePlay: () => void;
@@ -13,6 +18,8 @@ export interface HudCallbacks {
   onSelectSegment: (index: number) => void;
   onSelectPacket: (packetId: number | null) => void;
   onSelectDrakken: (strainId: DrakkenStrainId) => void;
+  onSelectSpacecraft: (unitId: string) => void;
+  onSwapDrakkenAsset: (strainId: DrakkenStrainId, assetId: string) => void;
   onToggleFeedstockCut: () => void;
   onScrubKeyframe: (index: number) => void;
   onReplayFinalSeam: () => void;
@@ -92,12 +99,15 @@ export class HudController {
 
   private tabRingBtn!: HTMLButtonElement;
   private tabForceBtn!: HTMLButtonElement;
+  private tabFleetBtn!: HTMLButtonElement;
   private ringTabBody!: HTMLElement;
   private forceTabBody!: HTMLElement;
+  private fleetTabBody!: HTMLElement;
   private forceGroupVal!: HTMLElement;
   private forceGasVal!: HTMLElement;
   private forceSurvivalVal!: HTMLElement;
   private forceRows: ForceRowRefs[] = [];
+  private fleetRows: { id: string; statusEl: HTMLElement; hostEl: HTMLElement }[] = [];
 
   private speedButtons: Map<number, HTMLButtonElement> = new Map();
   private cameraButtons: Map<CameraMode, HTMLButtonElement> = new Map();
@@ -141,8 +151,9 @@ export class HudController {
             </div>
             <div class="panel-body" id="telemetry-body">
               <div class="panel-tabs" role="tablist" aria-label="Telemetry Views">
-                <button id="tab-ring-telemetry" class="panel-tab active" type="button" role="tab" aria-selected="true">Ring Telemetry</button>
-                <button id="tab-drakken-force" class="panel-tab" type="button" role="tab" aria-selected="false">Drakken Force (15)</button>
+                <button id="tab-ring-telemetry" class="panel-tab active" type="button" role="tab" aria-selected="true">Ring</button>
+                <button id="tab-drakken-force" class="panel-tab" type="button" role="tab" aria-selected="false">Drakken (15)</button>
+                <button id="tab-fleet-library" class="panel-tab" type="button" role="tab" aria-selected="false">Fleet &amp; Lib</button>
               </div>
 
               <div id="ring-tab-body" class="tab-pane">
@@ -179,6 +190,17 @@ export class HudController {
                 <div>
                   <div class="section-title">15-Strain Force Roster</div>
                   <div id="force-roster-list" class="force-roster-list"></div>
+                </div>
+              </div>
+
+              <div id="fleet-tab-body" class="tab-pane hidden">
+                <div>
+                  <div class="section-title">Starsilk Fleet &amp; Platforms (6)</div>
+                  <div id="fleet-roster-list" class="force-roster-list"></div>
+                </div>
+                <div>
+                  <div class="section-title">Asset Library (${DRAKKEN_ASSET_REGISTRY.length} Drakken Models)</div>
+                  <div id="library-roster-list" class="force-roster-list"></div>
                 </div>
               </div>
             </div>
@@ -312,17 +334,20 @@ export class HudController {
     [, this.inspectorArcsVal] = makeInspectorRow('Incomplete Arcs');
     [, this.inspectorTransitVal] = makeInspectorRow('Transit');
 
-    // Drakken Force Roster tab refs
+    // Drakken Force Roster & Fleet tab refs
     this.tabRingBtn = this.root.querySelector('#tab-ring-telemetry')!;
     this.tabForceBtn = this.root.querySelector('#tab-drakken-force')!;
+    this.tabFleetBtn = this.root.querySelector('#tab-fleet-library')!;
     this.ringTabBody = this.root.querySelector('#ring-tab-body')!;
     this.forceTabBody = this.root.querySelector('#force-tab-body')!;
+    this.fleetTabBody = this.root.querySelector('#fleet-tab-body')!;
     this.forceGroupVal = this.root.querySelector('#force-group-val')!;
     this.forceGasVal = this.root.querySelector('#force-gas-val')!;
     this.forceSurvivalVal = this.root.querySelector('#force-survival-val')!;
 
     this.tabRingBtn.addEventListener('click', () => this.switchTelemetryTab('ring'));
     this.tabForceBtn.addEventListener('click', () => this.switchTelemetryTab('force'));
+    this.tabFleetBtn.addEventListener('click', () => this.switchTelemetryTab('fleet'));
 
     // Event listeners
     this.scenarioSelect.addEventListener('change', () => {
@@ -434,14 +459,19 @@ export class HudController {
     this.callbacks.onChangeCameraMode('follow_packet');
   }
 
-  private switchTelemetryTab(tab: 'ring' | 'force'): void {
+  private switchTelemetryTab(tab: 'ring' | 'force' | 'fleet'): void {
     const isRing = tab === 'ring';
+    const isForce = tab === 'force';
+    const isFleet = tab === 'fleet';
     this.tabRingBtn.classList.toggle('active', isRing);
     this.tabRingBtn.setAttribute('aria-selected', String(isRing));
-    this.tabForceBtn.classList.toggle('active', !isRing);
-    this.tabForceBtn.setAttribute('aria-selected', String(!isRing));
+    this.tabForceBtn.classList.toggle('active', isForce);
+    this.tabForceBtn.setAttribute('aria-selected', String(isForce));
+    this.tabFleetBtn.classList.toggle('active', isFleet);
+    this.tabFleetBtn.setAttribute('aria-selected', String(isFleet));
     this.ringTabBody.classList.toggle('hidden', !isRing);
-    this.forceTabBody.classList.toggle('hidden', isRing);
+    this.forceTabBody.classList.toggle('hidden', !isForce);
+    this.fleetTabBody.classList.toggle('hidden', !isFleet);
   }
 
   private ensureForceRowsBuilt(engine: OrbitalConstructionEngine): void {
@@ -499,6 +529,22 @@ export class HudController {
 
       meta.append(stateBadge, targetEl);
       row.append(top, meta);
+
+      const candidates = getAssetsForStrain(unit.id);
+      if (candidates.length > 1) {
+        const sel = document.createElement('select');
+        sel.className = 'variant-select';
+        sel.setAttribute('aria-label', `${unit.name} model variant`);
+        for (const c of candidates) {
+          const opt = document.createElement('option');
+          opt.value = c.assetId;
+          opt.textContent = c.label;
+          sel.appendChild(opt);
+        }
+        sel.addEventListener('change', () => this.callbacks.onSwapDrakkenAsset(unit.id, sel.value));
+        row.appendChild(sel);
+      }
+
       container.appendChild(row);
 
       this.forceRows.push({
@@ -508,6 +554,57 @@ export class HudController {
         targetEl,
         focusBtn,
       });
+    }
+
+    // Build Fleet & Library static rows once
+    const fleetList = this.root.querySelector('#fleet-roster-list')!;
+    for (const ship of engine.campaign.fleet) {
+      const row = document.createElement('div');
+      row.className = 'force-row';
+      const top = document.createElement('div');
+      top.className = 'force-row-top';
+      const title = document.createElement('span');
+      title.className = 'force-name';
+      title.textContent = ship.name.replace(' (Provisional)', '');
+      const prov = document.createElement('span');
+      prov.className = 'badge-provisional';
+      prov.textContent = 'PROV';
+      title.appendChild(prov);
+
+      const focusBtn = document.createElement('button');
+      focusBtn.type = 'button';
+      focusBtn.className = 'btn-focus-unit';
+      focusBtn.textContent = 'Focus';
+      focusBtn.addEventListener('click', () => this.callbacks.onSelectSpacecraft(ship.id));
+      top.append(title, focusBtn);
+
+      const meta = document.createElement('div');
+      meta.className = 'force-row-meta';
+      const statusEl = document.createElement('span');
+      statusEl.className = 'force-state';
+      const hostEl = document.createElement('span');
+      hostEl.className = 'mono';
+      meta.append(statusEl, hostEl);
+      row.append(top, meta);
+      fleetList.appendChild(row);
+      this.fleetRows.push({ id: ship.id, statusEl, hostEl });
+    }
+
+    const libList = this.root.querySelector('#library-roster-list')!;
+    for (const libItem of getLibraryOnlyAssets()) {
+      const row = document.createElement('div');
+      row.className = 'force-row';
+      const top = document.createElement('div');
+      top.className = 'force-row-top';
+      const title = document.createElement('span');
+      title.className = 'force-name';
+      title.textContent = `${libItem.strainCode} ${libItem.strainName}`;
+      const badge = document.createElement('span');
+      badge.className = 'force-state';
+      badge.textContent = 'LIBRARY CANON';
+      top.append(title, badge);
+      row.appendChild(top);
+      libList.appendChild(row);
     }
   }
 
@@ -654,6 +751,15 @@ export class HudController {
       refs.stateBadge.textContent = unit.activityState.replace(/_/g, ' ');
       refs.stateBadge.className = `force-state state-${unit.activityState}`;
       refs.targetEl.textContent = BODY_SHORT_NAMES[unit.targetBodyId];
+    }
+
+    for (let i = 0; i < camp.fleet.length; i++) {
+      const ship = camp.fleet[i];
+      const fRefs = this.fleetRows[i];
+      if (!fRefs) continue;
+      fRefs.statusEl.textContent = `${ship.status} (${Math.round(ship.integrity * 100)}%)`;
+      fRefs.statusEl.className = `force-state state-${ship.status}`;
+      fRefs.hostEl.textContent = BODY_SHORT_NAMES[ship.hostBodyId];
     }
   }
 }

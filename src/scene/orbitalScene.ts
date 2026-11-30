@@ -23,6 +23,7 @@ export interface SceneSelectionCallbacks {
   onSelectPacket: (packetId: number) => void;
   onSelectDrakken?: (strainId: DrakkenStrainId) => void;
   onSelectBody?: (bodyId: SystemBodyId) => void;
+  onSelectSpacecraft?: (unitId: string) => void;
 }
 
 const SUN_DIR = new THREE.Vector3(48, 9, -18).normalize();
@@ -38,6 +39,7 @@ export class OrbitalScene {
   private readonly primeSystemGroup = new THREE.Group();
   private readonly planetGroup = new THREE.Group();
   private readonly planetMesh: THREE.Mesh;
+  private readonly primeScarMat: THREE.MeshBasicMaterial;
   private readonly cloudShadowMesh: THREE.Mesh;
   private readonly stormMesh: THREE.Mesh;
   private readonly cirrusMesh: THREE.Mesh;
@@ -70,7 +72,11 @@ export class OrbitalScene {
   private cameraMode: CameraMode = 'overview';
   private selectedSegmentIndex = 6;
   private followedPacketId: number | null = null;
-  private trackedTarget: { kind: 'drakken'; id: DrakkenStrainId } | { kind: 'body'; id: SystemBodyId } | null = null;
+  private trackedTarget:
+    | { kind: 'drakken'; id: DrakkenStrainId }
+    | { kind: 'body'; id: SystemBodyId }
+    | { kind: 'spacecraft'; id: string }
+    | null = null;
   private userOverrodeOrbit = false;
   private transitionAlpha = 1;
 
@@ -272,6 +278,18 @@ export class OrbitalScene {
     this.planetMesh.castShadow = true;
     this.planetMesh.receiveShadow = true;
     this.planetGroup.add(this.planetMesh);
+
+    // Persistent rotating tectonic fissure scars locked to Fallenstar Prime's crust
+    this.primeScarMat = new THREE.MeshBasicMaterial({
+      color: 0xff5420,
+      transparent: true,
+      opacity: 0.0,
+      wireframe: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const primeScarMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(PLANET_RADIUS + 0.018, 3), this.primeScarMat);
+    this.planetGroup.add(primeScarMesh);
 
     // Night-side extinguishing city lights shell
     const cityGeo = new THREE.SphereGeometry(PLANET_RADIUS + 0.025, 64, 48);
@@ -638,7 +656,11 @@ export class OrbitalScene {
   }
 
   public setTrackedTarget(
-    target: { kind: 'drakken'; id: DrakkenStrainId } | { kind: 'body'; id: SystemBodyId } | null,
+    target:
+      | { kind: 'drakken'; id: DrakkenStrainId }
+      | { kind: 'body'; id: SystemBodyId }
+      | { kind: 'spacecraft'; id: string }
+      | null,
   ): void {
     this.trackedTarget = target;
     if (target) {
@@ -646,6 +668,22 @@ export class OrbitalScene {
       this.userOverrodeOrbit = false;
       this.transitionAlpha = 0;
     }
+  }
+
+  public async swapDrakkenAsset(strainId: DrakkenStrainId, assetId: string): Promise<void> {
+    await this.systemScene.swapDrakkenAsset(strainId, assetId);
+  }
+
+  public getRenderMetrics(): {
+    drawCalls: number;
+    triangles: number;
+    drakkenAssets: Record<string, { activeAssetId: string; loadingState: string }>;
+  } {
+    return {
+      drawCalls: this.renderer.info.render.calls,
+      triangles: this.renderer.info.render.triangles,
+      drakkenAssets: this.systemScene.getDrakkenAssetStates(),
+    };
   }
 
   private readonly tmpPrimePos = new THREE.Vector3();
@@ -700,8 +738,9 @@ export class OrbitalScene {
     this.ringShadowUniforms.uRingRotation.value = engine.ringRotationAngle;
 
     // Night-side city lights extinguish progressively as Gorevault harvests ~99.5% of Prime's biosphere (~0.5% surviving)
-    const harvestedRatio = engine.campaign.bodies.fallenstar_prime.biosphereHarvestedRatio;
-    this.cityLightsMat.uniforms.uSurvivalRatio.value = Math.max(0.005, Math.min(1, 1.0 - harvestedRatio));
+    const primeBody = engine.campaign.bodies.fallenstar_prime;
+    this.cityLightsMat.uniforms.uSurvivalRatio.value = Math.max(0.005, Math.min(1, 1.0 - primeBody.biosphereHarvestedRatio));
+    this.primeScarMat.opacity = primeBody.tectonicScarring * 0.22;
 
     this.systemScene.update(engine.campaign, engine.timeElapsed, realDeltaSeconds);
 
@@ -752,6 +791,12 @@ export class OrbitalScene {
           if (u) {
             trackedPosition = u.position;
             trackedRadius = u.id === '031_nullthorn' ? 11.0 : u.id === '044_gorevault' ? 5.5 : 3.5;
+          }
+        } else if (this.trackedTarget.kind === 'spacecraft') {
+          const s = engine.campaign.fleet.find((x) => x.id === this.trackedTarget?.id);
+          if (s) {
+            trackedPosition = s.position;
+            trackedRadius = 3.2;
           }
         } else {
           const b = engine.campaign.bodies[this.trackedTarget.id];
@@ -827,6 +872,8 @@ export class OrbitalScene {
       const ud = sysHits[0].object.userData;
       if (ud?.kind === 'drakken' && ud.strainId && this.callbacks.onSelectDrakken) {
         this.callbacks.onSelectDrakken(ud.strainId as DrakkenStrainId);
+      } else if (ud?.kind === 'spacecraft' && ud.unitId && this.callbacks.onSelectSpacecraft) {
+        this.callbacks.onSelectSpacecraft(ud.unitId as string);
       } else if (ud?.kind === 'body' && ud.bodyId && this.callbacks.onSelectBody) {
         this.callbacks.onSelectBody(ud.bodyId as SystemBodyId);
       }

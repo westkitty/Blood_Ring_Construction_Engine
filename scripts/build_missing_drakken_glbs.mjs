@@ -363,9 +363,100 @@ function buildHarborhex() {
   return g;
 }
 
+// 7. Experimental Variant: 031_NULLTHORN_SIEGE (heavy wreckage armor, triple orbital rib rings, twin tail lances)
+function buildNullthornSiege() {
+  const g = buildNullthorn();
+  const armor = makeMat(0x4b5563, { roughness: 0.42, metalness: 0.85 });
+  const violet = makeMat(0xb05cff, { emissive: 0x942eff, emissiveIntensity: 2.2, roughness: 0.2 });
+
+  for (let i = 0; i < 3; i++) {
+    addMesh(g, new THREE.TorusGeometry(2.05 - i * 0.28, 0.11, 8, 28), armor, [0, 0.35 - i * 0.45, 0.4 - i * 0.55], [0.5 + i * 0.4, 0.6 * i, 0]);
+  }
+  for (const side of [-1, 1]) {
+    addMesh(g, new THREE.BoxGeometry(0.42, 1.35, 0.95), armor, [side * 0.95, 0.7, 0.9], [0.2, side * 0.3, side * 0.25]);
+    addMesh(g, new THREE.ConeGeometry(0.12, 2.5, 5), violet, [side * 0.45, -1.35, -1.65], [-2.2, side * 0.2, 0]);
+  }
+  return g;
+}
+
+// 8. Experimental Variant: 008_AEROKARST_VORTEX (tiered atmospheric vortex funnel + nested crescent baffles)
+function buildAerokarstVortex() {
+  const g = new THREE.Group();
+  const obsidian = makeMat(0x1b1e28, { roughness: 0.38, metalness: 0.65 });
+  const gold = makeMat(0xd6a648, { roughness: 0.28, metalness: 0.88, emissive: 0x5c3e08, emissiveIntensity: 0.45 });
+  const storm = makeMat(0x63c8f0, { emissive: 0x2688b8, emissiveIntensity: 0.85, opacity: 0.65, roughness: 0.25 });
+
+  for (let i = 0; i < 6; i++) {
+    const r = 1.65 - i * 0.24;
+    const y = 1.6 - i * 0.65;
+    addMesh(g, new THREE.TorusGeometry(r, 0.14 - i * 0.015, 8, 24, Math.PI * 1.45), i % 2 === 0 ? gold : obsidian, [0, y, 0], [Math.PI / 2, 0, i * 0.8]);
+    addMesh(g, new THREE.CylinderGeometry(r * 0.72, r * 0.55, 0.28, 12, 1, true), storm, [0, y - 0.2, 0]);
+  }
+  addMesh(g, new THREE.SphereGeometry(0.62, 16, 12), obsidian, [0, 1.4, 0]);
+  addMesh(g, new THREE.ConeGeometry(0.32, 1.85, 8), gold, [0, -2.25, 0], [Math.PI, 0, 0]);
+  return g;
+}
+
+// 9. Experimental Variant: 044_GOREVAULT_CRUCIBLE (exposed open-ribbed thermal furnace + twin extraction gantries)
+function buildGorevaultCrucible() {
+  const g = new THREE.Group();
+  const basalt = makeMat(0x282320, { roughness: 0.88, metalness: 0.18 });
+  const iron = makeMat(0x525a64, { roughness: 0.45, metalness: 0.78 });
+  const furnace = makeMat(0xff6b24, { emissive: 0xe63b08, emissiveIntensity: 2.0, roughness: 0.25 });
+
+  addMesh(g, new THREE.CylinderGeometry(1.15, 1.45, 2.2, 8), basalt, [0, 0.2, 0], [Math.PI / 2, 0, 0]);
+  addMesh(g, new THREE.SphereGeometry(0.95, 14, 12), furnace, [0, 0.25, 0], [0, 0, 0], [0.95, 0.85, 1.25]);
+  for (let i = 0; i < 6; i++) {
+    addMesh(g, new THREE.TorusGeometry(1.38, 0.12, 8, 16), iron, [0, 0.2, -1.0 + i * 0.4]);
+  }
+  for (const side of [-1, 1]) {
+    addMesh(g, new THREE.BoxGeometry(0.32, 1.65, 0.35), iron, [side * 1.35, 0.85, 0.45], [0.4, 0, side * -0.35]);
+    addMesh(g, new THREE.SphereGeometry(0.46, 10, 10), furnace, [side * 0.85, -0.75, 0.2], [0, 0, 0], [0.9, 1.4, 0.9]);
+  }
+  return g;
+}
+
+// 10. Experimental Variant: 005_TREMORHOUND_SEISMIC (plate-backed subsurface crawler + dorsal resonance pylons)
+function buildTremorhoundSeismic() {
+  const g = new THREE.Group();
+  const obsidian = makeMat(0x181c24, { roughness: 0.72, metalness: 0.38 });
+  const cyan = makeMat(0x38d8ff, { emissive: 0x18b4ff, emissiveIntensity: 1.8, roughness: 0.2 });
+
+  addMesh(g, new THREE.BoxGeometry(1.25, 0.65, 2.2), obsidian, [0, 0, 0]);
+  addMesh(g, new THREE.ConeGeometry(0.55, 1.15, 5), obsidian, [0, 0.12, 1.45], [Math.PI / 2, 0, 0]);
+  for (let i = 0; i < 3; i++) {
+    addMesh(g, new THREE.CylinderGeometry(0.11, 0.18, 0.95, 6), cyan, [0, 0.72, 0.55 - i * 0.65], [-0.25, 0, 0]);
+  }
+  for (const [lx, lz] of [[-0.72, 0.8], [0.72, 0.8], [-0.72, -0.8], [0.72, -0.8]]) {
+    addMesh(g, new THREE.CylinderGeometry(0.14, 0.11, 0.85, 6), obsidian, [lx, -0.5, lz]);
+    addMesh(g, new THREE.ConeGeometry(0.13, 0.35, 4), cyan, [lx, -0.88, lz + 0.15], [Math.PI / 2, 0, 0]);
+  }
+  addMesh(g, new THREE.RingGeometry(1.35, 1.55, 28), cyan, [0, -0.85, 0], [Math.PI / 2, 0, 0]);
+  return g;
+}
+
+// 11. Experimental Variant: 033_HELIONTH_LATTICE (expanded multi-prism wing-lattice radiant scaffold)
+function buildHelionthLattice() {
+  const g = buildHelionth();
+  const prism = makeMat(0x9ee0ff, { emissive: 0x5cc4ff, emissiveIntensity: 1.8, roughness: 0.15 });
+  const gold = makeMat(0xdcad47, { roughness: 0.28, metalness: 0.88 });
+
+  for (const side of [-1, 1]) {
+    addMesh(g, new THREE.BoxGeometry(1.85, 0.06, 0.65), prism, [side * 1.65, 0.25, 0.35], [0.25, side * -0.25, side * 0.2]);
+    addMesh(g, new THREE.OctahedronGeometry(0.32, 0), gold, [side * 2.45, 0.45, 0.35]);
+  }
+  addMesh(g, new THREE.TorusGeometry(2.15, 0.05, 6, 8), prism, [0, 0.2, 0.4], [0.4, 0, 0]);
+  return g;
+}
+
 await exportGlb(buildQuarrymind(), '007_quarrymind.glb');
 await exportGlb(buildAtmantid(), '010_atmantid.glb');
 await exportGlb(buildCurrenthalo(), '024_currenthalo.glb');
 await exportGlb(buildNullthorn(), '031_nullthorn.glb');
 await exportGlb(buildHelionth(), '033_helionth.glb');
 await exportGlb(buildHarborhex(), '043_harborhex.glb');
+await exportGlb(buildNullthornSiege(), '031_nullthorn_siege.glb');
+await exportGlb(buildAerokarstVortex(), '008_aerokarst_vortex.glb');
+await exportGlb(buildGorevaultCrucible(), '044_gorevault_crucible.glb');
+await exportGlb(buildTremorhoundSeismic(), '005_tremorhound_seismic.glb');
+await exportGlb(buildHelionthLattice(), '033_helionth_lattice.glb');

@@ -59,6 +59,10 @@ const scene = new OrbitalScene(canvasHost, {
       scene.setTrackedTarget({ kind: 'body', id: bodyId });
     }
   },
+  onSelectSpacecraft: (unitId) => {
+    cameraMode = 'track_drakken';
+    scene.setTrackedTarget({ kind: 'spacecraft', id: unitId });
+  },
 });
 
 scene.setCameraMode('system');
@@ -111,6 +115,13 @@ const hud = new HudController(hudHost, {
       cameraMode = 'track_drakken';
       scene.setTrackedTarget({ kind: 'drakken', id: strainId });
     }
+  },
+  onSelectSpacecraft: (unitId) => {
+    cameraMode = 'track_drakken';
+    scene.setTrackedTarget({ kind: 'spacecraft', id: unitId });
+  },
+  onSwapDrakkenAsset: (strainId, assetId) => {
+    void scene.swapDrakkenAsset(strainId, assetId);
   },
   onToggleFeedstockCut: () => {
     engine.setFeedstockCut(!engine.feedstockCut);
@@ -192,3 +203,21 @@ function animate(now: number): void {
 
 hud.update(engine, isPlaying, simSpeed, cameraMode, selectedSegmentIndex, selectedPacketId);
 requestAnimationFrame(animate);
+
+// Lightweight development inspection hook (does not affect cinematic presentation)
+(window as unknown as Record<string, unknown>).__BLOOD_RING_DEBUG__ = {
+  getMetrics: () => scene.getRenderMetrics(),
+  swapDrakkenAsset: (strainId: Parameters<typeof scene.swapDrakkenAsset>[0], assetId: string) =>
+    scene.swapDrakkenAsset(strainId, assetId),
+  setCameraMode: (mode: CameraMode) => {
+    cameraMode = mode;
+    scene.setCameraMode(mode);
+  },
+  step: (dt: number) => engine.step(dt),
+  getState: () => ({
+    timeElapsed: engine.timeElapsed,
+    activeGroup: engine.campaign.activeGroup,
+    fleetCount: engine.campaign.fleet.length,
+    unitCount: engine.campaign.units.length,
+  }),
+};
