@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 185" width="620" height="185">
+  <rect width="620" height="185" fill="#090c12"/>
+  <rect x="4" y="4" width="612" height="177" fill="none" stroke="#1e293b" stroke-width="1"/>
+  <text x="14" y="22" fill="#e2e8f0" font-family="monospace" font-size="11" font-weight="bold">057 GLORYFAIL · GLITCH-TOUCHED</text>
+  <text x="14" y="36" fill="#94a3b8" font-family="monospace" font-size="9">252 tris · 4 glTF clips · ring_serpent</text>
+  <line x1="155" y1="44" x2="155" y2="170" stroke="#1e293b" stroke-dasharray="3,3"/>
+  <line x1="305" y1="44" x2="305" y2="170" stroke="#1e293b" stroke-dasharray="3,3"/>
+  <line x1="455" y1="44" x2="455" y2="170" stroke="#1e293b" stroke-dasharray="3,3"/>
+  <g><rect x="77.6" y="85.0" width="23.6" height="23.6" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="70.4" y="78.3" width="21.5" height="21.5" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="58.1" y="78.9" width="19.3" height="19.3" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="59.2" y="87.3" width="17.1" height="17.1" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="73.7" y="96.6" width="14.9" height="14.9" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="83.1" y="99.0" width="12.8" height="12.8" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="74.3" y="87.1" width="30.4" height="3.0" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="55.4" y="80.5" width="24.8" height="3.0" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="71.6" y="97.6" width="19.2" height="3.0" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/></g>
+  <g><rect x="250.4" y="85.0" width="23.6" height="23.6" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="237.5" y="78.3" width="21.5" height="21.5" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="224.6" y="78.9" width="19.3" height="19.3" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="211.8" y="87.3" width="17.1" height="17.1" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="198.9" y="96.6" width="14.9" height="14.9" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="186.0" y="99.0" width="12.8" height="12.8" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="259.8" y="87.1" width="4.8" height="3.0" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="231.9" y="80.5" width="4.8" height="3.0" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="203.9" y="97.6" width="4.8" height="3.0" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/></g>
+  <g><rect x="377.6" y="51.0" width="23.6" height="23.6" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="370.4" y="66.0" width="21.5" height="21.5" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="358.1" y="81.1" width="19.3" height="19.3" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="359.2" y="96.1" width="17.1" height="17.1" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="373.7" y="111.2" width="14.9" height="14.9" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="383.1" y="126.2" width="12.8" height="12.8" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="374.3" y="60.4" width="30.4" height="4.8" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="355.4" y="88.3" width="24.8" height="4.8" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="371.6" y="116.3" width="19.2" height="4.8" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/></g>
+  <g><rect x="538.5" y="86.5" width="28.4" height="20.1" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="527.1" y="80.8" width="25.8" height="18.2" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="512.0" y="81.3" width="23.1" height="16.4" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="506.3" y="88.5" width="20.5" height="14.5" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="510.0" y="96.3" width="17.9" height="12.7" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="510.2" y="98.4" width="15.3" height="10.8" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="540.9" y="88.2" width="23.6" height="3.0" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="513.7" y="82.6" width="19.7" height="3.0" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="511.1" y="97.2" width="15.8" height="3.0" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/></g>
+  <text x="80" y="172" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="9">FRONT</text>
+  <text x="230" y="172" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="9">SIDE</text>
+  <text x="380" y="172" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="9">TOP</text>
+  <text x="530" y="172" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="9">3/4 VIEW</text>
+</svg>

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DRAXIS Master Asset Registry Schema",
+  "type": "object",
+  "required": [
+    "version",
+    "totalModels",
+    "totalBytes",
+    "entries"
+  ],
+  "properties": {
+    "version": {
+      "type": "string"
+    },
+    "totalModels": {
+      "type": "integer",
+      "minimum": 65
+    },
+    "totalBytes": {
+      "type": "integer"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "family",
+          "canonStatus",
+          "glbPath",
+          "animationProfile",
+          "visualContract",
+          "sockets",
+          "effectProfile",
+          "validationStatus"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,1897 @@
+{
+  "generatedAt": "2026-11-30T22:32:24.711Z",
+  "totalChecked": 65,
+  "passed": 65,
+  "failed": 0,
+  "totalGlbBytes": 25180644,
+  "totalGlbMB": 24.01,
+  "githubPagesLimitMB": 1024,
+  "withinPagesLimit": true,
+  "results": [
+    {
+      "id": "000_the_egg",
+      "code": "000",
+      "name": "THE EGG",
+      "valid": true,
+      "bytes": 31384,
+      "sha256": "7bc81c84ae610e9629379c0231e3e83a81bdcaea042dbb56816b45b1e5f46446",
+      "meshCount": 10,
+      "triangleCount": 168,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.378,
+          -0.85,
+          -1.314
+        ],
+        "max": [
+          1.378,
+          0.85,
+          1.4
+        ],
+        "size": [
+          2.756,
+          1.7,
+          2.714
+        ]
+      },
+      "previewPath": "./draxis/previews/the_egg.svg"
+    },
+    {
+      "id": "001_magma_pleuron",
+      "code": "001",
+      "name": "MAGMA PLEURON",
+      "valid": true,
+      "bytes": 606356,
+      "sha256": "47102e74ef37b12b6bac582402dc8f61f2e7f6fbcb39de774a6faed710efebbc",
+      "meshCount": 143,
+      "triangleCount": 9900,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -3.616,
+          -0.987,
+          -1.172
+        ],
+        "max": [
+          6.3,
+          2.821,
+          1.172
+        ],
+        "size": [
+          9.916,
+          3.808,
+          2.344
+        ]
+      },
+      "previewPath": "./draxis/previews/001_magma_pleuron.svg"
+    },
+    {
+      "id": "002_granithelion",
+      "code": "002",
+      "name": "GRANITHELION",
+      "valid": true,
+      "bytes": 27948,
+      "sha256": "fa9b3a0712e81a0616b3e1dc82b8c89f80cd4751b6f8e61e70c328dba1e15ce7",
+      "meshCount": 6,
+      "triangleCount": 312,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.59,
+          -1.59,
+          -1.211
+        ],
+        "max": [
+          1.59,
+          1.59,
+          1.256
+        ],
+        "size": [
+          3.18,
+          3.18,
+          2.467
+        ]
+      },
+      "previewPath": "./draxis/previews/002_granithelion.svg"
+    },
+    {
+      "id": "003_fault_tongue",
+      "code": "003",
+      "name": "FAULT-TONGUE",
+      "valid": true,
+      "bytes": 2239728,
+      "sha256": "d3c3128bb456ec3ac72c830c307e42deec1a9659fbc79a7b5af53c5ad031e6af",
+      "meshCount": 6,
+      "triangleCount": 35926,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -11.094,
+          -2.31,
+          -3.941
+        ],
+        "max": [
+          11.478,
+          6.326,
+          6.982
+        ],
+        "size": [
+          22.572,
+          8.636,
+          10.923
+        ]
+      },
+      "previewPath": "./draxis/previews/003_fault_tongue.svg"
+    },
+    {
+      "id": "004_obsidian_gul",
+      "code": "004",
+      "name": "OBSIDIAN GUL",
+      "valid": true,
+      "bytes": 149916,
+      "sha256": "784e88e1ae82dec3986b3ff22bbd033ee30b4bc99ccb34dda99a80fc4398ab05",
+      "meshCount": 104,
+      "triangleCount": 2106,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -3.801,
+          -0.011,
+          -1
+        ],
+        "max": [
+          3.322,
+          3.547,
+          0.948
+        ],
+        "size": [
+          7.124,
+          3.558,
+          1.948
+        ]
+      },
+      "previewPath": "./draxis/previews/004_obsidian_gul.svg"
+    },
+    {
+      "id": "005_tremorhound",
+      "code": "005",
+      "name": "TREMORHOUND",
+      "valid": true,
+      "bytes": 177076,
+      "sha256": "4a7bc888c2aba364bc284696eb4c79199404828e73fc3692a835833796fe22a5",
+      "meshCount": 84,
+      "triangleCount": 2446,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -2.62,
+          -1.521,
+          -0.88
+        ],
+        "max": [
+          1.83,
+          2.408,
+          0.87
+        ],
+        "size": [
+          4.45,
+          3.929,
+          1.75
+        ]
+      },
+      "previewPath": "./draxis/previews/005_tremorhound.svg"
+    },
+    {
+      "id": "006_glassspine",
+      "code": "006",
+      "name": "GLASSSPINE",
+      "valid": true,
+      "bytes": 38544,
+      "sha256": "9531b76aa34f2840b391f0c38b15a10aa6aa55a4ea5efdbbc56210d0d3a51067",
+      "meshCount": 9,
+      "triangleCount": 252,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -0.689,
+          -0.743,
+          -1.893
+        ],
+        "max": [
+          0.846,
+          0.867,
+          2.142
+        ],
+        "size": [
+          1.535,
+          1.61,
+          4.034
+        ]
+      },
+      "previewPath": "./draxis/previews/006_glassspine.svg"
+    },
+    {
+      "id": "007_quarrymind",
+      "code": "007",
+      "name": "QUARRYMIND",
+      "valid": true,
+      "bytes": 146060,
+      "sha256": "d4fdbc01f88fbc144a031557fce64704202fd88230a85576de4a7688f17af330",
+      "meshCount": 49,
+      "triangleCount": 1432,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -0.979,
+          -0.979,
+          -0.979
+        ],
+        "max": [
+          0.979,
+          0.979,
+          0.979
+        ],
+        "size": [
+          1.959,
+          1.959,
+          1.959
+        ]
+      },
+      "previewPath": "./draxis/previews/007_quarrymind.svg"
+    },
+    {
+      "id": "008_aerokarst",
+      "code": "008",
+      "name": "AEROKARST",
+      "valid": true,
+      "bytes": 1427736,
+      "sha256": "9f1cc6ac08a82ed447e59c1108e8bd382baf82332a05f7e2ebe408c4b999ac55",
+      "meshCount": 8,
+      "triangleCount": 68224,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -2.894,
+          -1.565,
+          -2.816
+        ],
+        "max": [
+          2.739,
+          1.93,
+          2.566
+        ],
+        "size": [
+          5.633,
+          3.495,
+          5.382
+        ]
+      },
+      "previewPath": "./draxis/previews/008_aerokarst.svg"
+    },
+    {
+      "id": "009_cloudmaw",
+      "code": "009",
+      "name": "CLOUDMAW",
+      "valid": true,
+      "bytes": 2118760,
+      "sha256": "ea8e4bc32f808b137524256bd4d22582e63cc925096a79d6bed9b7e7379f1c92",
+      "meshCount": 17,
+      "triangleCount": 62004,
+      "animationCount": 3,
+      "bounds": {
+        "min": [
+          -3000,
+          -3.307,
+          -3000
+        ],
+        "max": [
+          3000,
+          11.688,
+          3000
+        ],
+        "size": [
+          6000,
+          14.995,
+          6000
+        ]
+      },
+      "previewPath": "./draxis/previews/009_cloudmaw.svg"
+    },
+    {
+      "id": "010_atmantid",
+      "code": "010",
+      "name": "ATMANTID",
+      "valid": true,
+      "bytes": 137432,
+      "sha256": "5b9b6bbb49546bb50dbb2ca55d4d907be631e567511b6c22dd89393e8b2c70bb",
+      "meshCount": 40,
+      "triangleCount": 2660,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -1,
+          -1,
+          -0.975
+        ],
+        "max": [
+          1,
+          1,
+          0.975
+        ],
+        "size": [
+          2,
+          2,
+          1.95
+        ]
+      },
+      "previewPath": "./draxis/previews/010_atmantid.svg"
+    },
+    {
+      "id": "011_weathernode",
+      "code": "011",
+      "name": "WEATHERNODE",
+      "valid": true,
+      "bytes": 46628,
+      "sha256": "e1346713585b2850cee7947ef11c00e55992a06c15923bcb0f2cf60d18089067",
+      "meshCount": 7,
+      "triangleCount": 1284,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.316,
+          -1.785,
+          -0.55
+        ],
+        "max": [
+          1.316,
+          2.496,
+          0.55
+        ],
+        "size": [
+          2.631,
+          4.281,
+          1.1
+        ]
+      },
+      "previewPath": "./draxis/previews/011_weathernode.svg"
+    },
+    {
+      "id": "012_vortenbray",
+      "code": "012",
+      "name": "VORTENBRAY",
+      "valid": true,
+      "bytes": 7626940,
+      "sha256": "8caa2f3e45b39f127724b859306e746c1ef44706925fea5193c96f85116c4829",
+      "meshCount": 16,
+      "triangleCount": 80894,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -6.25,
+          0.07,
+          -6.432
+        ],
+        "max": [
+          6.491,
+          8.181,
+          6.385
+        ],
+        "size": [
+          12.74,
+          8.111,
+          12.817
+        ]
+      },
+      "previewPath": "./draxis/previews/012_vortenbray.svg"
+    },
+    {
+      "id": "013_fumericus",
+      "code": "013",
+      "name": "FUMERICUS",
+      "valid": true,
+      "bytes": 21332,
+      "sha256": "30a49b6dc1a51ec9dce19dc9c031bf2e46c107766aef4d5826a099a35413f01d",
+      "meshCount": 8,
+      "triangleCount": 104,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.731,
+          -1,
+          -0.525
+        ],
+        "max": [
+          1.731,
+          1.37,
+          0.62
+        ],
+        "size": [
+          3.461,
+          2.37,
+          1.145
+        ]
+      },
+      "previewPath": "./draxis/previews/013_fumericus.svg"
+    },
+    {
+      "id": "014_skymourn",
+      "code": "014",
+      "name": "SKYMOURN",
+      "valid": true,
+      "bytes": 21324,
+      "sha256": "ddd1669f07173c0d2bcf660b72bfe38939be021b16fd5364367c2028f7fa6d98",
+      "meshCount": 8,
+      "triangleCount": 104,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.846,
+          -1,
+          -0.525
+        ],
+        "max": [
+          1.846,
+          1.37,
+          0.62
+        ],
+        "size": [
+          3.692,
+          2.37,
+          1.145
+        ]
+      },
+      "previewPath": "./draxis/previews/014_skymourn.svg"
+    },
+    {
+      "id": "015_verdgorge",
+      "code": "015",
+      "name": "VERDGORGE",
+      "valid": true,
+      "bytes": 917132,
+      "sha256": "a97dfd23b86ec4d5bb331771df1968dc1ca30e9d90d6b643b849e0a9f1a113a5",
+      "meshCount": 17,
+      "triangleCount": 17598,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -5.272,
+          -5.026,
+          -8.312
+        ],
+        "max": [
+          6.003,
+          7.399,
+          5.545
+        ],
+        "size": [
+          11.275,
+          12.425,
+          13.857
+        ]
+      },
+      "previewPath": "./draxis/previews/015_verdgorge.svg"
+    },
+    {
+      "id": "016_pollenvault",
+      "code": "016",
+      "name": "POLLENVAULT",
+      "valid": true,
+      "bytes": 17820,
+      "sha256": "7e137fa60c3de89768d9f055b55ac71a93b64c95b2e8157f851ec825cdcdd18d",
+      "meshCount": 6,
+      "triangleCount": 88,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.08,
+          -0.925,
+          -1.1
+        ],
+        "max": [
+          1.08,
+          1.125,
+          1.17
+        ],
+        "size": [
+          2.16,
+          2.05,
+          2.27
+        ]
+      },
+      "previewPath": "./draxis/previews/016_pollenvault.svg"
+    },
+    {
+      "id": "017_mycethron",
+      "code": "017",
+      "name": "MYCETHRON",
+      "valid": true,
+      "bytes": 21328,
+      "sha256": "a0c9873db31a604e87e2ca8c55d41df747f76f9b5d054f18897e6ef48f796293",
+      "meshCount": 8,
+      "triangleCount": 104,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.879,
+          -1,
+          -0.525
+        ],
+        "max": [
+          1.879,
+          1.37,
+          0.62
+        ],
+        "size": [
+          3.757,
+          2.37,
+          1.145
+        ]
+      },
+      "previewPath": "./draxis/previews/017_mycethron.svg"
+    },
+    {
+      "id": "018_raintaster",
+      "code": "018",
+      "name": "RAINTASTER",
+      "valid": true,
+      "bytes": 23804,
+      "sha256": "d289f52f7277b76b442c8b05feb494df485a695e07ac26b643a4caeeb3dc7ea4",
+      "meshCount": 7,
+      "triangleCount": 154,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.01,
+          -1.075,
+          -1.02
+        ],
+        "max": [
+          1.01,
+          1.395,
+          1.475
+        ],
+        "size": [
+          2.02,
+          2.47,
+          2.495
+        ]
+      },
+      "previewPath": "./draxis/previews/018_raintaster.svg"
+    },
+    {
+      "id": "019_terragullet",
+      "code": "019",
+      "name": "TERRAGULLET",
+      "valid": true,
+      "bytes": 1335308,
+      "sha256": "3aab97868714b06b7343b9031f467d437fba055f5c01aa47e29f887388d1bfe0",
+      "meshCount": 18,
+      "triangleCount": 26984,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -1.518,
+          -1.234,
+          -19.68
+        ],
+        "max": [
+          1.518,
+          2.515,
+          1.702
+        ],
+        "size": [
+          3.035,
+          3.749,
+          21.382
+        ]
+      },
+      "previewPath": "./draxis/previews/019_terragullet.svg"
+    },
+    {
+      "id": "020_petalnest",
+      "code": "020",
+      "name": "PETALNEST",
+      "valid": true,
+      "bytes": 21328,
+      "sha256": "935f39097cce3650b63ae18dfa2e2c062b106b3d3b8847680ac4be44de5e61c9",
+      "meshCount": 8,
+      "triangleCount": 104,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.829,
+          -1,
+          -0.525
+        ],
+        "max": [
+          1.829,
+          1.37,
+          0.62
+        ],
+        "size": [
+          3.659,
+          2.37,
+          1.145
+        ]
+      },
+      "previewPath": "./draxis/previews/020_petalnest.svg"
+    },
+    {
+      "id": "021_feralseed",
+      "code": "021",
+      "name": "FERALSEED",
+      "valid": true,
+      "bytes": 21336,
+      "sha256": "6979445ddd4675751e1ae9cc9b078777ebe7a2c4f4203591fe5df8149ec30eff",
+      "meshCount": 8,
+      "triangleCount": 104,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.855,
+          -1,
+          -0.525
+        ],
+        "max": [
+          1.855,
+          1.37,
+          0.62
+        ],
+        "size": [
+          3.71,
+          2.37,
+          1.145
+        ]
+      },
+      "previewPath": "./draxis/previews/021_feralseed.svg"
+    },
+    {
+      "id": "022_abyssoriel",
+      "code": "022",
+      "name": "ABYSSORIEL",
+      "valid": true,
+      "bytes": 55876,
+      "sha256": "d7979bfe9cc470d702e673f33d3485e533c63b2263533dbe43dcceb629799896",
+      "meshCount": 14,
+      "triangleCount": 384,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -0.686,
+          -0.804,
+          -1.893
+        ],
+        "max": [
+          0.846,
+          0.883,
+          2.142
+        ],
+        "size": [
+          1.532,
+          1.688,
+          4.034
+        ]
+      },
+      "previewPath": "./draxis/previews/022_abyssoriel.svg"
+    },
+    {
+      "id": "023_brinechoir",
+      "code": "023",
+      "name": "BRINECHOIR",
+      "valid": true,
+      "bytes": 2387944,
+      "sha256": "b79fa948ade1d1398c817d488bc852d75c9deb7d027c7450801a0cda5c0447a2",
+      "meshCount": 11,
+      "triangleCount": 19464,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -3.341,
+          -0.164,
+          -0.849
+        ],
+        "max": [
+          3.045,
+          4.592,
+          1.104
+        ],
+        "size": [
+          6.386,
+          4.756,
+          1.953
+        ]
+      },
+      "previewPath": "./draxis/previews/023_brinechoir.svg"
+    },
+    {
+      "id": "024_currenthalo",
+      "code": "024",
+      "name": "CURRENTHALO",
+      "valid": true,
+      "bytes": 171520,
+      "sha256": "31cd7a48c2c59e363814158f73c3c4a2867eaaeca2e8b95aaca35fcab004d214",
+      "meshCount": 31,
+      "triangleCount": 5000,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -0.88,
+          -0.88,
+          -0.152
+        ],
+        "max": [
+          0.88,
+          0.88,
+          0.152
+        ],
+        "size": [
+          1.76,
+          1.76,
+          0.304
+        ]
+      },
+      "previewPath": "./draxis/previews/024_currenthalo.svg"
+    },
+    {
+      "id": "025_shelfcarver",
+      "code": "025",
+      "name": "SHELFCARVER",
+      "valid": true,
+      "bytes": 55876,
+      "sha256": "5e523ab934daab74f9a4a00dce9aaa503fd57de519d86b0d5b316e7e921dde5c",
+      "meshCount": 14,
+      "triangleCount": 384,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -0.686,
+          -0.801,
+          -1.893
+        ],
+        "max": [
+          0.846,
+          0.871,
+          2.142
+        ],
+        "size": [
+          1.532,
+          1.672,
+          4.034
+        ]
+      },
+      "previewPath": "./draxis/previews/025_shelfcarver.svg"
+    },
+    {
+      "id": "026_glacierthroat",
+      "code": "026",
+      "name": "GLACIERTHROAT",
+      "valid": true,
+      "bytes": 38496,
+      "sha256": "ddcaa8f88168f56161e3c3628fd786fc23bde02cf06c5d5ce82b641487daeaec",
+      "meshCount": 9,
+      "triangleCount": 252,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.013,
+          -0.724,
+          -1.893
+        ],
+        "max": [
+          1.246,
+          0.861,
+          2.142
+        ],
+        "size": [
+          2.259,
+          1.585,
+          4.034
+        ]
+      },
+      "previewPath": "./draxis/previews/026_glacierthroat.svg"
+    },
+    {
+      "id": "027_veilcurrent",
+      "code": "027",
+      "name": "VEILCURRENT",
+      "valid": true,
+      "bytes": 38516,
+      "sha256": "3af6d574106c5b20353f7d1cfaa2ce0491ac4d147d5677e330c0e3320d7498ed",
+      "meshCount": 9,
+      "triangleCount": 252,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.013,
+          -0.698,
+          -1.893
+        ],
+        "max": [
+          1.246,
+          0.844,
+          2.142
+        ],
+        "size": [
+          2.259,
+          1.542,
+          4.034
+        ]
+      },
+      "previewPath": "./draxis/previews/027_veilcurrent.svg"
+    },
+    {
+      "id": "028_coronaxis",
+      "code": "028",
+      "name": "CORONAXIS",
+      "valid": true,
+      "bytes": 49536,
+      "sha256": "ae3c9edbfbbaca7d0af1ec1be8f1061d77c8f90444788a54e24ab56732da33c9",
+      "meshCount": 12,
+      "triangleCount": 336,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -0.648,
+          -0.783,
+          -1.893
+        ],
+        "max": [
+          0.846,
+          0.874,
+          2.142
+        ],
+        "size": [
+          1.494,
+          1.656,
+          4.034
+        ]
+      },
+      "previewPath": "./draxis/previews/028_coronaxis.svg"
+    },
+    {
+      "id": "029_ringthroat",
+      "code": "029",
+      "name": "RINGTHROAT",
+      "valid": true,
+      "bytes": 1111804,
+      "sha256": "48a7891c7b2e714bf54f91d4e2217b1fe72e98fb70942aee20fe9c52d7d5afcc",
+      "meshCount": 6,
+      "triangleCount": 26400,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -6.395,
+          -0.165,
+          -6.395
+        ],
+        "max": [
+          6.532,
+          15.417,
+          6.483
+        ],
+        "size": [
+          12.927,
+          15.582,
+          12.878
+        ]
+      },
+      "previewPath": "./draxis/previews/029_ringthroat.svg"
+    },
+    {
+      "id": "030_solnexus",
+      "code": "030",
+      "name": "SOLNEXUS",
+      "valid": true,
+      "bytes": 44928,
+      "sha256": "505a64684b03f28847acffae7973605a9dc5f9027f5c2a58258eb6265396298c",
+      "meshCount": 11,
+      "triangleCount": 300,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -0.664,
+          -0.747,
+          -1.893
+        ],
+        "max": [
+          0.846,
+          0.849,
+          2.142
+        ],
+        "size": [
+          1.51,
+          1.596,
+          4.034
+        ]
+      },
+      "previewPath": "./draxis/previews/030_solnexus.svg"
+    },
+    {
+      "id": "031_nullthorn",
+      "code": "031",
+      "name": "NULLTHORN",
+      "valid": true,
+      "bytes": 279056,
+      "sha256": "079153d8cc14f563b5596c705c76316fa9a03b053bf61059532b2b41591780c3",
+      "meshCount": 67,
+      "triangleCount": 4648,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -0.637,
+          -1.1,
+          -0.55
+        ],
+        "max": [
+          0.637,
+          1.1,
+          0.55
+        ],
+        "size": [
+          1.274,
+          2.2,
+          1.1
+        ]
+      },
+      "previewPath": "./draxis/previews/031_nullthorn.svg"
+    },
+    {
+      "id": "032_lyriboris",
+      "code": "032",
+      "name": "LYRIBORIS",
+      "valid": true,
+      "bytes": 828496,
+      "sha256": "f699c2eef09197804c1c8ecdc7cf7a8822ea3002845ce5336d5c93873174c48b",
+      "meshCount": 150,
+      "triangleCount": 32172,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -9.812,
+          -2.946,
+          -1.46
+        ],
+        "max": [
+          9.367,
+          7.866,
+          0.648
+        ],
+        "size": [
+          19.179,
+          10.812,
+          2.109
+        ]
+      },
+      "previewPath": "./draxis/previews/032_lyriboris.svg"
+    },
+    {
+      "id": "033_helionth",
+      "code": "033",
+      "name": "HELIONTH",
+      "valid": true,
+      "bytes": 77384,
+      "sha256": "2f9823a86a3f1cc4c44a53664d5a40f28540208e695b0945f8d897d91c0a3c9d",
+      "meshCount": 24,
+      "triangleCount": 1036,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -1.61,
+          -1.598,
+          -0.637
+        ],
+        "max": [
+          1.61,
+          1.598,
+          0.637
+        ],
+        "size": [
+          3.22,
+          3.197,
+          1.273
+        ]
+      },
+      "previewPath": "./draxis/previews/033_helionth.svg"
+    },
+    {
+      "id": "034_umbrakrael",
+      "code": "034",
+      "name": "UMBRAKRAEL",
+      "valid": true,
+      "bytes": 55876,
+      "sha256": "a34ac1d0e7e3b71b1a43281a54d1aa88750a951e7e4d49b05380972fc801173b",
+      "meshCount": 14,
+      "triangleCount": 384,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -0.686,
+          -0.806,
+          -1.893
+        ],
+        "max": [
+          0.846,
+          0.88,
+          2.142
+        ],
+        "size": [
+          1.532,
+          1.686,
+          4.034
+        ]
+      },
+      "previewPath": "./draxis/previews/034_umbrakrael.svg"
+    },
+    {
+      "id": "035_cinderverge",
+      "code": "035",
+      "name": "CINDERVERGE",
+      "valid": true,
+      "bytes": 49536,
+      "sha256": "db0311878d538a4bfa49a44a331a62dd553a4240787b6e8f9b50a8f7d15b4d1e",
+      "meshCount": 12,
+      "triangleCount": 336,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -0.648,
+          -0.782,
+          -1.893
+        ],
+        "max": [
+          0.846,
+          0.875,
+          2.142
+        ],
+        "size": [
+          1.494,
+          1.657,
+          4.034
+        ]
+      },
+      "previewPath": "./draxis/previews/035_cinderverge.svg"
+    },
+    {
+      "id": "036_singulararch",
+      "code": "036",
+      "name": "SINGULARARCH",
+      "valid": true,
+      "bytes": 27916,
+      "sha256": "156553241bab8e6b3558b5c2f86abdd4bb2a2643dda61f9419dce352c2450c95",
+      "meshCount": 6,
+      "triangleCount": 312,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.59,
+          -1.59,
+          -1.273
+        ],
+        "max": [
+          1.59,
+          1.59,
+          1.319
+        ],
+        "size": [
+          3.18,
+          3.18,
+          2.591
+        ]
+      },
+      "previewPath": "./draxis/previews/036_singulararch.svg"
+    },
+    {
+      "id": "037_ironcant",
+      "code": "037",
+      "name": "IRONCANT",
+      "valid": true,
+      "bytes": 123592,
+      "sha256": "32ccad4fd3d70497ca2f4321c711761397c6618acffbeda75f37641e136614b8",
+      "meshCount": 83,
+      "triangleCount": 2002,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -1.525,
+          0.11,
+          -0.67
+        ],
+        "max": [
+          1.525,
+          4.936,
+          0.76
+        ],
+        "size": [
+          3.05,
+          4.826,
+          1.43
+        ]
+      },
+      "previewPath": "./draxis/previews/037_ironcant.svg"
+    },
+    {
+      "id": "038_gridsaint",
+      "code": "038",
+      "name": "GRIDSAINT",
+      "valid": true,
+      "bytes": 17812,
+      "sha256": "100d069472c18443c6a3f1a0aaa3c574b6203c0b115bf1378b1af4fb3ef2a24b",
+      "meshCount": 6,
+      "triangleCount": 88,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.08,
+          -0.925,
+          -1.1
+        ],
+        "max": [
+          1.08,
+          1.125,
+          1.17
+        ],
+        "size": [
+          2.16,
+          2.05,
+          2.27
+        ]
+      },
+      "previewPath": "./draxis/previews/038_gridsaint.svg"
+    },
+    {
+      "id": "039_spiremolt",
+      "code": "039",
+      "name": "SPIREMOLT",
+      "valid": true,
+      "bytes": 17812,
+      "sha256": "949b7266047825aefb26d7a198f1e924da7f9dc58f697260f5dc6c0366525398",
+      "meshCount": 6,
+      "triangleCount": 88,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.08,
+          -0.925,
+          -1.1
+        ],
+        "max": [
+          1.08,
+          1.125,
+          1.17
+        ],
+        "size": [
+          2.16,
+          2.05,
+          2.27
+        ]
+      },
+      "previewPath": "./draxis/previews/039_spiremolt.svg"
+    },
+    {
+      "id": "040_roadthorn",
+      "code": "040",
+      "name": "ROADTHORN",
+      "valid": true,
+      "bytes": 17812,
+      "sha256": "f85c83447515122eafaf648a99c716978f2714e54d145f0a175e9ea5f579d04f",
+      "meshCount": 6,
+      "triangleCount": 88,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.08,
+          -0.925,
+          -1.1
+        ],
+        "max": [
+          1.08,
+          1.125,
+          1.17
+        ],
+        "size": [
+          2.16,
+          2.05,
+          2.27
+        ]
+      },
+      "previewPath": "./draxis/previews/040_roadthorn.svg"
+    },
+    {
+      "id": "041_habitarch",
+      "code": "041",
+      "name": "HABITARCH",
+      "valid": true,
+      "bytes": 17812,
+      "sha256": "9e483f130a7d2b5da2f067617532f25284f30bd80ace2ad3c501b83eadfbfc92",
+      "meshCount": 6,
+      "triangleCount": 88,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.08,
+          -0.925,
+          -1.1
+        ],
+        "max": [
+          1.08,
+          1.125,
+          1.17
+        ],
+        "size": [
+          2.16,
+          2.05,
+          2.27
+        ]
+      },
+      "previewPath": "./draxis/previews/041_habitarch.svg"
+    },
+    {
+      "id": "042_archivore",
+      "code": "042",
+      "name": "ARCHIVORE",
+      "valid": true,
+      "bytes": 17812,
+      "sha256": "3fbcea505eb357e11b401b81a44c207d05ecec7a5f743ebc5a899224b5ba6772",
+      "meshCount": 6,
+      "triangleCount": 88,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.08,
+          -0.925,
+          -1.1
+        ],
+        "max": [
+          1.08,
+          1.125,
+          1.17
+        ],
+        "size": [
+          2.16,
+          2.05,
+          2.27
+        ]
+      },
+      "previewPath": "./draxis/previews/042_archivore.svg"
+    },
+    {
+      "id": "043_harborhex",
+      "code": "043",
+      "name": "HARBORHEX",
+      "valid": true,
+      "bytes": 59296,
+      "sha256": "149329f20bdd1788fc9622373e94121151f74adcec41ab01c98beb9dc712f467",
+      "meshCount": 24,
+      "triangleCount": 724,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -1,
+          -1.1,
+          -1
+        ],
+        "max": [
+          1,
+          1.1,
+          1
+        ],
+        "size": [
+          2,
+          2.2,
+          2
+        ]
+      },
+      "previewPath": "./draxis/previews/043_harborhex.svg"
+    },
+    {
+      "id": "044_gorevault",
+      "code": "044",
+      "name": "GOREVAULT",
+      "valid": true,
+      "bytes": 1123864,
+      "sha256": "6a2987e5a4ce45189aae5d66add708ffe4686f098091de3cd403599c953949d6",
+      "meshCount": 23,
+      "triangleCount": 22058,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -4.019,
+          -7.188,
+          -7
+        ],
+        "max": [
+          8.377,
+          13.005,
+          10.323
+        ],
+        "size": [
+          12.396,
+          20.193,
+          17.323
+        ]
+      },
+      "previewPath": "./draxis/previews/044_gorevault.svg"
+    },
+    {
+      "id": "045_lexiclast",
+      "code": "045",
+      "name": "LEXICLAST",
+      "valid": true,
+      "bytes": 141180,
+      "sha256": "91f077cfc3dc1e332c8fc42439826700f2218fcee2d34c96fd07f8aa5354272c",
+      "meshCount": 100,
+      "triangleCount": 3434,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -3.155,
+          -0.007,
+          -1.141
+        ],
+        "max": [
+          5.002,
+          4.021,
+          1.005
+        ],
+        "size": [
+          8.157,
+          4.029,
+          2.146
+        ]
+      },
+      "previewPath": "./draxis/previews/045_lexiclast.svg"
+    },
+    {
+      "id": "046_calendarion",
+      "code": "046",
+      "name": "CALENDARION",
+      "valid": true,
+      "bytes": 21332,
+      "sha256": "cb7847efec3f27ee6e3770d38b2a8d996899beb61276b7546535c95e0d0aa824",
+      "meshCount": 8,
+      "triangleCount": 104,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.75,
+          -1,
+          -0.525
+        ],
+        "max": [
+          1.75,
+          1.37,
+          0.62
+        ],
+        "size": [
+          3.5,
+          2.37,
+          1.145
+        ]
+      },
+      "previewPath": "./draxis/previews/046_calendarion.svg"
+    },
+    {
+      "id": "047_dreamtaxon",
+      "code": "047",
+      "name": "DREAMTAXON",
+      "valid": true,
+      "bytes": 46648,
+      "sha256": "3469f775ccebc1a94261cb08a09af3551288c1e19a8e7d36525e31229f515d70",
+      "meshCount": 7,
+      "triangleCount": 1284,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.321,
+          -1.786,
+          -0.55
+        ],
+        "max": [
+          1.321,
+          2.501,
+          0.55
+        ],
+        "size": [
+          2.641,
+          4.286,
+          1.1
+        ]
+      },
+      "previewPath": "./draxis/previews/047_dreamtaxon.svg"
+    },
+    {
+      "id": "048_crownmute",
+      "code": "048",
+      "name": "CROWNMUTE",
+      "valid": true,
+      "bytes": 21336,
+      "sha256": "053c139ace114f2a6fc768e5e12d8d07dac57c505737236d2fb6206566a112ec",
+      "meshCount": 8,
+      "triangleCount": 104,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.955,
+          -1,
+          -0.525
+        ],
+        "max": [
+          1.955,
+          1.37,
+          0.62
+        ],
+        "size": [
+          3.91,
+          2.37,
+          1.145
+        ]
+      },
+      "previewPath": "./draxis/previews/048_crownmute.svg"
+    },
+    {
+      "id": "049_hymnlock",
+      "code": "049",
+      "name": "HYMNLOCK",
+      "valid": true,
+      "bytes": 21340,
+      "sha256": "e62a90a7c0fed1144e32785ef4abbfb9180a32f524ed3e50f933f78854643309",
+      "meshCount": 8,
+      "triangleCount": 104,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.824,
+          -1,
+          -0.525
+        ],
+        "max": [
+          1.824,
+          1.37,
+          0.62
+        ],
+        "size": [
+          3.648,
+          2.37,
+          1.145
+        ]
+      },
+      "previewPath": "./draxis/previews/049_hymnlock.svg"
+    },
+    {
+      "id": "050_memorialvein",
+      "code": "050",
+      "name": "MEMORIALVEIN",
+      "valid": true,
+      "bytes": 39208,
+      "sha256": "dcd836de43b312e875aa121d2bbdd3baa2501905e3c7868dbdfc6c7fcfbc9278",
+      "meshCount": 6,
+      "triangleCount": 1032,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.054,
+          -1.752,
+          -0.55
+        ],
+        "max": [
+          1.054,
+          2.238,
+          0.55
+        ],
+        "size": [
+          2.108,
+          3.99,
+          1.1
+        ]
+      },
+      "previewPath": "./draxis/previews/050_memorialvein.svg"
+    },
+    {
+      "id": "051_shrinehunger",
+      "code": "051",
+      "name": "SHRINEHUNGER",
+      "valid": true,
+      "bytes": 46664,
+      "sha256": "4e6e903ae31168e0a6d5936d916a23309cd4273d887732ffbdd8137d3e9ed385",
+      "meshCount": 7,
+      "triangleCount": 1284,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.31,
+          -1.784,
+          -0.55
+        ],
+        "max": [
+          1.31,
+          2.49,
+          0.55
+        ],
+        "size": [
+          2.62,
+          4.274,
+          1.1
+        ]
+      },
+      "previewPath": "./draxis/previews/051_shrinehunger.svg"
+    },
+    {
+      "id": "052_redacted_grin",
+      "code": "052",
+      "name": "REDACTED GRIN",
+      "valid": true,
+      "bytes": 39204,
+      "sha256": "9910427277ce09d39f43fb71b48456ece06d64e61f362435d90329b347b7c60a",
+      "meshCount": 6,
+      "triangleCount": 1032,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.148,
+          -1.767,
+          -0.55
+        ],
+        "max": [
+          1.148,
+          2.331,
+          0.55
+        ],
+        "size": [
+          2.296,
+          4.097,
+          1.1
+        ]
+      },
+      "previewPath": "./draxis/previews/052_redacted_grin.svg"
+    },
+    {
+      "id": "053_spinal_loop",
+      "code": "053",
+      "name": "SPINAL LOOP",
+      "valid": true,
+      "bytes": 44932,
+      "sha256": "f6171230d89260a2f1a2b0243c9a65532395b8ad85a0dc37d4b8ab939720fc31",
+      "meshCount": 11,
+      "triangleCount": 300,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -0.967,
+          -0.734,
+          -1.893
+        ],
+        "max": [
+          1.246,
+          0.855,
+          2.142
+        ],
+        "size": [
+          2.213,
+          1.589,
+          4.034
+        ]
+      },
+      "previewPath": "./draxis/previews/053_spinal_loop.svg"
+    },
+    {
+      "id": "054_cradle_exe",
+      "code": "054",
+      "name": "CRADLE.EXE",
+      "valid": true,
+      "bytes": 55880,
+      "sha256": "b8d829b175f66314b99e14b8d0867b2427119606d0b82fd462ed3b9d1bf8c522",
+      "meshCount": 14,
+      "triangleCount": 384,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.086,
+          -0.801,
+          -1.893
+        ],
+        "max": [
+          1.246,
+          0.886,
+          2.142
+        ],
+        "size": [
+          2.332,
+          1.687,
+          4.034
+        ]
+      },
+      "previewPath": "./draxis/previews/054_cradle_exe.svg"
+    },
+    {
+      "id": "055_foldhowl",
+      "code": "055",
+      "name": "FOLDHOWL",
+      "valid": true,
+      "bytes": 49540,
+      "sha256": "ad380c349987dc0df1cc5f7be2b492fe673b57b8c295ebcfaac236f9611bf7ae",
+      "meshCount": 12,
+      "triangleCount": 336,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.009,
+          -0.783,
+          -1.893
+        ],
+        "max": [
+          1.246,
+          0.867,
+          2.142
+        ],
+        "size": [
+          2.255,
+          1.65,
+          4.034
+        ]
+      },
+      "previewPath": "./draxis/previews/055_foldhowl.svg"
+    },
+    {
+      "id": "056_manifest_discord",
+      "code": "056",
+      "name": "MANIFEST.DISCORD",
+      "valid": true,
+      "bytes": 46668,
+      "sha256": "b2b13bca0a7d68b01d58256e1d48ae194b07250f68f7822d09e2525f1b7c7539",
+      "meshCount": 7,
+      "triangleCount": 1284,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.336,
+          -1.787,
+          -0.55
+        ],
+        "max": [
+          1.336,
+          2.515,
+          0.55
+        ],
+        "size": [
+          2.671,
+          4.303,
+          1.1
+        ]
+      },
+      "previewPath": "./draxis/previews/056_manifest_discord.svg"
+    },
+    {
+      "id": "057_gloryfail",
+      "code": "057",
+      "name": "GLORYFAIL",
+      "valid": true,
+      "bytes": 38516,
+      "sha256": "1edb162328ae5ca016c140a22fbe18fa8dbfa923cc2ad9c3213941c73225962c",
+      "meshCount": 9,
+      "triangleCount": 252,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.013,
+          -0.686,
+          -1.893
+        ],
+        "max": [
+          1.246,
+          0.849,
+          2.142
+        ],
+        "size": [
+          2.259,
+          1.535,
+          4.034
+        ]
+      },
+      "previewPath": "./draxis/previews/057_gloryfail.svg"
+    },
+    {
+      "id": "058_viral_bastion",
+      "code": "058",
+      "name": "VIRAL BASTION",
+      "valid": true,
+      "bytes": 39200,
+      "sha256": "bfed66366b90a0ada4ab914e17d332e3b291cb4166d7097c9eb7ad0ada763af5",
+      "meshCount": 6,
+      "triangleCount": 1032,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.057,
+          -1.753,
+          -0.55
+        ],
+        "max": [
+          1.057,
+          2.241,
+          0.55
+        ],
+        "size": [
+          2.114,
+          3.994,
+          1.1
+        ]
+      },
+      "previewPath": "./draxis/previews/058_viral_bastion.svg"
+    },
+    {
+      "id": "059_mother",
+      "code": "059",
+      "name": "MOTHER",
+      "valid": true,
+      "bytes": 78500,
+      "sha256": "393e869a924dc834842bc3811811b10772f9765351053fe3e676ad54f91c3f4e",
+      "meshCount": 22,
+      "triangleCount": 948,
+      "animationCount": 4,
+      "bounds": {
+        "min": [
+          -1.77,
+          -1.77,
+          -1.64
+        ],
+        "max": [
+          1.77,
+          1.77,
+          1.545
+        ],
+        "size": [
+          3.54,
+          3.54,
+          3.185
+        ]
+      },
+      "previewPath": "./draxis/previews/mother.svg"
+    },
+    {
+      "id": "005_tremorhound_seismic",
+      "code": "005",
+      "name": "005 TREMORHOUND (Seismic Variant)",
+      "valid": true,
+      "bytes": 31760,
+      "sha256": "e6d82e307baf4d98017c91fc76de7edc0d7f3f976735a9bcfd04e74dcd2696c2",
+      "meshCount": 14,
+      "triangleCount": 278,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -1.55,
+          -1.55,
+          -1.1
+        ],
+        "max": [
+          1.55,
+          1.55,
+          1.1
+        ],
+        "size": [
+          3.1,
+          3.1,
+          2.2
+        ]
+      },
+      "previewPath": "./draxis/previews/005_tremorhound_seismic.svg"
+    },
+    {
+      "id": "008_aerokarst_vortex",
+      "code": "008",
+      "name": "008 AEROKARST (Vortex Variant)",
+      "valid": true,
+      "bytes": 89480,
+      "sha256": "3c13d85266372b6014ee4fb071a86617e7b9b4792395fd13cb6a145be4a227c2",
+      "meshCount": 14,
+      "triangleCount": 2816,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -1.784,
+          -1.768,
+          -1.188
+        ],
+        "max": [
+          1.79,
+          1.788,
+          1.188
+        ],
+        "size": [
+          3.574,
+          3.556,
+          2.376
+        ]
+      },
+      "previewPath": "./draxis/previews/008_aerokarst_vortex.svg"
+    },
+    {
+      "id": "031_nullthorn_siege",
+      "code": "031",
+      "name": "031 NULLTHORN (Siege Variant)",
+      "valid": true,
+      "bytes": 323816,
+      "sha256": "35e0b4952215812aea6941991c84497df02aeb8c5d9c937ee7d8ee8b5f24a8c5",
+      "meshCount": 74,
+      "triangleCount": 6036,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -2.16,
+          -2.16,
+          -0.55
+        ],
+        "max": [
+          2.16,
+          2.16,
+          0.55
+        ],
+        "size": [
+          4.32,
+          4.32,
+          1.1
+        ]
+      },
+      "previewPath": "./draxis/previews/031_nullthorn_siege.svg"
+    },
+    {
+      "id": "033_helionth_lattice",
+      "code": "033",
+      "name": "033 HELIONTH (Lattice Variant)",
+      "valid": true,
+      "bytes": 88752,
+      "sha256": "fa49b4ac09635b038176073d27637bea02a20bb393f9ae68565e7f746fe04a36",
+      "meshCount": 29,
+      "triangleCount": 1172,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -2.2,
+          -2.2,
+          -0.637
+        ],
+        "max": [
+          2.2,
+          2.2,
+          0.637
+        ],
+        "size": [
+          4.4,
+          4.4,
+          1.273
+        ]
+      },
+      "previewPath": "./draxis/previews/033_helionth_lattice.svg"
+    },
+    {
+      "id": "044_gorevault_crucible",
+      "code": "044",
+      "name": "044 GOREVAULT (Crucible Variant)",
+      "valid": true,
+      "bytes": 72896,
+      "sha256": "5a34793996fa7bb2e16a67cf9dddf885e73693ebe6838043c874fc4838477dfb",
+      "meshCount": 12,
+      "triangleCount": 2260,
+      "animationCount": 0,
+      "bounds": {
+        "min": [
+          -1.5,
+          -1.5,
+          -1.45
+        ],
+        "max": [
+          1.5,
+          1.5,
+          1.45
+        ],
+        "size": [
+          3,
+          3,
+          2.9
+        ]
+      },
+      "previewPath": "./draxis/previews/044_gorevault_crucible.svg"
+    }
+  ]
+}

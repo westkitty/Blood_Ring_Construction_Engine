@@ -199,7 +199,8 @@ export class HudController {
                   <div id="fleet-roster-list" class="force-roster-list"></div>
                 </div>
                 <div>
-                  <div class="section-title">Asset Library (${DRAKKEN_ASSET_REGISTRY.length} Drakken Models)</div>
+                  <div class="section-title">Asset Library (${DRAKKEN_ASSET_REGISTRY.length} Active / 65 DRAXIS)</div>
+                  <a href="./draxis.html" style="display:inline-block;margin:4px 0 8px;padding:4px 10px;border:1px solid #38bdf8;border-radius:4px;color:#7dd3fc;text-decoration:none;font-size:12px;">Open DRAXIS Laboratory &rarr;</a>
                   <div id="library-roster-list" class="force-roster-list"></div>
                 </div>
               </div>

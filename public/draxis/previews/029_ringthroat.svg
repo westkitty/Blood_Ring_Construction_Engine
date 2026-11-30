@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 185" width="620" height="185">
+  <rect width="620" height="185" fill="#090c12"/>
+  <rect x="4" y="4" width="612" height="177" fill="none" stroke="#1e293b" stroke-width="1"/>
+  <text x="14" y="22" fill="#e2e8f0" font-family="monospace" font-size="11" font-weight="bold">029 RINGTHROAT · FLUXBORNE</text>
+  <text x="14" y="36" fill="#94a3b8" font-family="monospace" font-size="9">26400 tris · 0 glTF clips · extrusion_engine</text>
+  <line x1="155" y1="44" x2="155" y2="170" stroke="#1e293b" stroke-dasharray="3,3"/>
+  <line x1="305" y1="44" x2="305" y2="170" stroke="#1e293b" stroke-dasharray="3,3"/>
+  <line x1="455" y1="44" x2="455" y2="170" stroke="#1e293b" stroke-dasharray="3,3"/>
+  <g><rect x="55.4" y="51.0" width="49.3" height="78.4" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="48.5" y="135.4" width="63.4" height="3.0" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="67.4" y="55.0" width="24.4" height="51.9" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="72.1" y="110.1" width="15.1" height="3.9" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="47.4" y="55.5" width="65.4" height="80.6" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="55.6" y="53.5" width="48.8" height="84.2" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="43.5" y="54.8" width="73.0" height="84.2" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/></g>
+  <g><rect x="205.5" y="51.0" width="48.9" height="78.4" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="198.6" y="135.4" width="63.0" height="3.0" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="217.6" y="55.0" width="24.4" height="51.9" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="222.0" y="110.1" width="15.6" height="3.9" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="197.6" y="55.5" width="65.0" height="80.6" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="205.7" y="53.5" width="48.5" height="84.2" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="193.6" y="54.8" width="72.7" height="84.2" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/></g>
+  <g><rect x="355.4" y="70.5" width="49.3" height="48.9" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="348.5" y="63.4" width="63.4" height="63.0" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="367.4" y="83.0" width="24.4" height="24.4" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="372.1" y="87.4" width="15.1" height="15.6" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="347.4" y="62.4" width="65.4" height="65.0" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="355.6" y="70.8" width="48.8" height="48.5" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="343.5" y="58.6" width="73.0" height="72.7" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/></g>
+  <g><rect x="500.6" y="57.6" width="59.0" height="66.7" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="492.2" y="129.3" width="75.9" height="3.0" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="515.0" y="61.0" width="29.3" height="44.1" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="520.5" y="107.8" width="18.4" height="3.3" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="491.0" y="61.4" width="78.3" height="68.5" rx="2" fill="#6b527a" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="500.7" y="59.7" width="58.4" height="71.6" rx="2" fill="#2b2433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/>
+    <rect x="486.3" y="60.8" width="87.5" height="71.6" rx="2" fill="#ff4433" stroke="#d9e4ee" stroke-opacity="0.35" stroke-width="0.8" fill-opacity="0.78"/></g>
+  <text x="80" y="172" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="9">FRONT</text>
+  <text x="230" y="172" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="9">SIDE</text>
+  <text x="380" y="172" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="9">TOP</text>
+  <text x="530" y="172" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="9">3/4 VIEW</text>
+</svg>

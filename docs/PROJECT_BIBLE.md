@@ -16,4 +16,5 @@
 
 ## Architecture Separation
 - **Pure Simulation (`src/sim/`)**: Strictly independent of Three.js and DOM APIs (`engine.ts`, `types.ts`, `forceComposition.ts`, `spacecraft.ts`, `prng.ts`).
-- **Asset Registry & Interchangeability (`src/scene/drakkenRegistry.ts`, `drakkenAnimator.ts`, `drakkenMeshes.ts`)**: Separates the 26-model `.glb` library (15 campaign defaults + 5 experimental variants + 6 library-only canonical strains) from the 15-strain campaign roster so models can be swapped at runtime without altering simulation state.
+- **Asset Registry & Interchangeability (`src/scene/drakkenRegistry.ts`, `drakkenAnimator.ts`, `drakkenMeshes.ts`)**: Separates the 26-model active/library `.glb` subset from the 15-strain campaign roster so models can be swapped at runtime without altering simulation state.
+- **DRAXIS Archive & Laboratory (`draxis.html`, `src/draxis/`)**: Complete 65-model Starsilk Drakken Asset Library (58 Compendium strains across 8 families + `000 THE EGG` + `059 MOTHER` + 5 experimental variants), 4-space VFX, 12 reusable environments, independent scale architecture, dual-model comparison, and multi-Drakken sandbox. See `docs/DRAXIS_GUIDE.md` and `docs/PRIOR_ART_DECISIONS.md`.
