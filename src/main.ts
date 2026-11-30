@@ -4,6 +4,7 @@ import { ScenarioId } from './sim/types';
 import { CameraMode } from './scene/cameraState';
 import { OrbitalScene } from './scene/orbitalScene';
 import { HudController } from './ui/hud';
+import { WorldbuilderController } from './worldbuilder/worldbuilderController';
 
 const appEl = document.getElementById('app');
 if (!appEl) {
@@ -179,6 +180,23 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+const wbHost = document.createElement('div');
+wbHost.id = 'wb-canvas-host';
+wbHost.style.cssText = 'position:fixed;inset:0;display:none;z-index:2;';
+appEl.appendChild(wbHost);
+
+const worldbuilder = new WorldbuilderController(
+  wbHost,
+  (canonVisible) => {
+    canvasHost.style.display = canonVisible ? 'block' : 'none';
+    wbHost.style.display = canonVisible ? 'none' : 'block';
+  },
+  () => hud.toggleHud(),
+  () => hud.setHudVisible(false),
+);
+
+window.addEventListener('resize', () => worldbuilder.resize());
+
 let lastTime = performance.now();
 let hudAccum = 0;
 
@@ -186,16 +204,19 @@ function animate(now: number): void {
   const realDt = Math.min(0.1, (now - lastTime) / 1000);
   lastTime = now;
 
-  if (isPlaying) {
-    engine.step(realDt * simSpeed);
-  }
+  if (worldbuilder.isRunningCanon()) {
+    if (isPlaying) {
+      engine.step(realDt * simSpeed);
+    }
+    scene.update(engine, realDt);
 
-  scene.update(engine, realDt);
-
-  hudAccum += realDt;
-  if (hudAccum >= 0.08) {
-    hudAccum = 0;
-    hud.update(engine, isPlaying, simSpeed, cameraMode, selectedSegmentIndex, selectedPacketId);
+    hudAccum += realDt;
+    if (hudAccum >= 0.08) {
+      hudAccum = 0;
+      hud.update(engine, isPlaying, simSpeed, cameraMode, selectedSegmentIndex, selectedPacketId);
+    }
+  } else {
+    worldbuilder.update(realDt);
   }
 
   requestAnimationFrame(animate);

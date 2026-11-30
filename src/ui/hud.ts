@@ -618,6 +618,11 @@ export class HudController {
     this.hudLayer.classList.toggle('hud-hidden', this.isHudHidden);
   }
 
+  public setHudVisible(visible: boolean): void {
+    this.isHudHidden = !visible;
+    this.hudLayer.classList.toggle('hud-hidden', this.isHudHidden);
+  }
+
   public update(
     engine: OrbitalConstructionEngine,
     isPlaying: boolean,
